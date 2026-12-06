@@ -1,0 +1,34 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Secrets / local config
+.env
+
+# Runtime data (calib/validation/experiments CSVs are deliverables and stay tracked)
+data/runs/
+*.log
+
+# Firmware build
+firmware/.pio/
+firmware/build/
+firmware/*.zip
+
+# Mosquitto bridge rendered at runtime
+mosquitto/conf.d/bridge.conf
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
