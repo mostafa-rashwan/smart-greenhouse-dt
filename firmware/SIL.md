@@ -42,19 +42,19 @@ twin / Node-RED --> cmd --> Mosquitto --bridge--> HiveMQ --> Wokwi ESP32
 | `wokwi_nodered_twin.png` | Node-RED twin page with `src: wokwi` data and a decision reason |
 | `wokwi_grafana.png` | Grafana measured vs predicted panel during the Wokwi run |
 
-## Parity statement (fill in after the run)
+## Parity statement
 
 The firmware implements `contracts/edge_logic.md` like the Python edge. The scenario table is replayed
 automatically against the Python edge (`tests/contract/test_edge_scenarios.py`); live in Wokwi we check:
 
 | Scenario | How | Result |
 |---|---|---|
-| 5-s telemetry cadence, schema-valid payloads | SIL test step 1; recorder accepts them | [[TODO]] |
-| Sensors from the plant (`SRC_PLANT`) track the truth within 1 °C | SIL test step 2 | [[TODO]] |
-| Dashboard/CLI `set` → manual mode, state with `last_cmd` | SIL test step 3 | [[TODO]] |
-| Twin command applied only in twin mode | Node-RED: mode twin, watch a twin command accepted | [[TODO]] |
-| Watchdog: twin stopped → `TWIN_OFFLINE`, fallback within 30 s | Ctrl-C the twin (or kill it in Task Manager), watch alarms; restart with `make twin` | [[TODO]] |
-| Rule mode (mode C): DHT22 slider > 30 °C → fan LED on; > 35 °C → heater cut-off + `OVERHEAT` | `pack_wokwi.py` (hw) and drag the slider | [[TODO]] |
+| 5-s telemetry cadence, schema-valid payloads | SIL test step 1; recorder accepts them | Pass: 13 samples, 5 s ± 1 s (2026-12-06) |
+| Sensors from the plant (`SRC_PLANT`) track the truth within 1 °C | SIL test step 2 | Pass: max error 0.37 °C over 13 pairs |
+| Dashboard/CLI `set` → manual mode, state with `last_cmd` | SIL test step 3 | Pass: fan on, slope +3.50 → −9.29 °C/h; L2 mean 2525 ms (n=10) |
+| Twin command applied only in twin mode | Node-RED: mode twin, watch a twin command accepted | To check by hand during the demo |
+| Watchdog: twin stopped → `TWIN_OFFLINE`, fallback within 30 s | Ctrl-C the twin (or kill it in Task Manager), watch alarms; restart with `make twin` | To check by hand during the demo |
+| Rule mode (mode C): DHT22 slider > 30 °C → fan LED on; > 35 °C → heater cut-off + `OVERHEAT` | `pack_wokwi.py` (hw) and drag the slider | To check by hand during the demo |
 
 ## If HiveMQ is blocked
 
@@ -68,3 +68,5 @@ to show the firmware and mode A (`make demo`) to show the twin, and say so in th
 - Twin sees nothing: TEAM_ID in the bundle differs from `.env`; re-run `pack_wokwi.py --source plant` and re-paste
   `config.h`.
 - Wokwi "WiFi connecting" for long: reload the page.
+- Telemetry stops after a few lines, `MQTT connected` repeats: the Wokwi tab is in the background and Chrome
+  throttles it. Keep Wokwi in its own visible window during the run.

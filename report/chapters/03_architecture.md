@@ -64,7 +64,8 @@ subscribes to `sim/truth`; a contract test enforces it.
   and it handles irregular sampling through exact discretisation (Chapter 5).
 - **Latency:** telemetry-to-prediction 24.0 ms mean, 44.2 ms p95; command-to-state 27.5 ms mean, 52.2 ms p95
   on the local broker <!-- src: report/tables/latency.md -->. Over the public broker (mode B):
-  [[TODO: run T12, report/tables/latency_wokwi.md]].
+  command-to-state 2525 ms mean, 7719 ms max over
+  10 commands <!-- src: report/tables/latency_wokwi.md -->, still within one sample period on average.
 - **Liveness:** the twin's prediction acts as a heartbeat. If none arrives for 30 s in twin mode, the edge
   switches to its own rules (`fallback`) and raises `TWIN_OFFLINE`; it returns automatically on the next
   prediction. Both edge and twin publish retained `status` with an MQTT last will.

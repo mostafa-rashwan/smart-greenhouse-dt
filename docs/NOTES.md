@@ -331,3 +331,11 @@ and any `CONTRACT-CHANGE REQUEST`.
 - Rashwan does not want a video. Removed `report/video_script.md`, the appendix "Demo video" section and its
   TODO, and the video mentions in README and RUNBOOK. The live demo order stays in RUNBOOK. The T14 entry above
   still names the script as originally delivered; it no longer exists.
+
+## T12: Wokwi SIL run (2026-12-06)
+- `GHDT_INT=1 GHDT_WOKWI=1 pytest tests/integration/test_wokwi_sil.py -q` → 1 passed.
+- Cadence 5 s ± 1 s (13 samples), firmware T vs truth max 0.37 °C, fan slope +3.50 → −9.29 °C/h,
+  L2 via HiveMQ mean 2525 ms / p50 2446 / max 7719 ms (n=10) → `report/tables/latency_wokwi.md`.
+- First attempt failed (3 telemetry messages): the Wokwi tab was in the background and Chrome throttled the
+  simulation. Fix: keep Wokwi in its own visible window (added to SIL.md troubleshooting). Firmware unchanged.
+- Open: the 4 Wokwi screenshots; parity rows 4 to 6 are checked by hand during the demo.

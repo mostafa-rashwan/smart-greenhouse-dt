@@ -8,7 +8,12 @@ The live loop (mode A) runs the plant, edge, twin and recorder at real time or 1
 [[TODO: dashboard screenshots: Node-RED live page, twin page with a decision reason, Grafana measured vs
 predicted (report/figures/nodered_*.png, grafana_*.png)]]
 
-[[TODO: run T12 and add the Wokwi software-in-the-loop result and screenshots]]
+Mode B (software-in-the-loop) was run with the real firmware in Wokwi, reading the plant through `sim/env`
+over broker.hivemq.com. The automated check (`tests/integration/test_wokwi_sil.py`) passed: telemetry every
+5 s ± 1 s (13 samples), firmware temperature within 0.37 °C of the truth (13 pairs), and a fan command changed the
+plant's temperature slope from +3.50 to −9.29 °C/h <!-- src: report/tables/latency_wokwi.md -->.
+
+[[TODO: Wokwi screenshots (report/figures/wokwi_*.png, see firmware/SIL.md)]]
 
 ## 7.2 Twin accuracy
 
@@ -86,7 +91,9 @@ happened <!-- src: report/tables/exp_whatif.md -->.
 | command → state received | 27.5 | 52.2 | 52.6 |
 
 Both are far below the 5-s sampling period, so the twin is synchronised within one sample. Via the public
-broker with Wokwi: [[TODO: run T12, report/tables/latency_wokwi.md]].
+broker with Wokwi, command → state took 2525 ms mean (p50 2446, max 7719 ms, n = 10)
+<!-- src: report/tables/latency_wokwi.md -->: dominated by the round trip to HiveMQ and Wokwi's simulated network,
+still acceptable for a 5-s loop with 30-min dynamics.
 
 The end-to-end integration test checks, against the running services: 5-s cadence with at least 95 % of samples
 answered by a prediction; twin commands accepted only in twin mode; dashboard commands switching to manual and
