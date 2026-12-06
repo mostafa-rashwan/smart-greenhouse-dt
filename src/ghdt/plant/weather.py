@@ -42,11 +42,17 @@ class Weather:
         self.p = p
         self.frozen = frozen
         self._rng = np.random.default_rng([int(seed), 101])
+        self._buf: list[float] = []  # pre-drawn normals: one numpy call per 4096 draws (speed)
         self._t_ms = int(start_ms)
         # Start both OU processes from their stationary distribution.
         self._t_noise = float(self._rng.normal(0.0, p.t_ou_sigma))
         self._kappa_raw = float(self._rng.normal(p.kappa_mean, p.kappa_sigma))
         self.kappa = self._clip_kappa(self._kappa_raw)
+
+    def _normal(self) -> float:
+        if not self._buf:
+            self._buf = self._rng.standard_normal(4096).tolist()[::-1]
+        return self._buf.pop()
 
     def _clip_kappa(self, k: float) -> float:
         return min(self.p.kappa_max, max(self.p.kappa_min, k))
@@ -54,7 +60,7 @@ class Weather:
     def _ou(self, x: float, mean: float, sigma: float, tau: float, dt: float) -> float:
         """Exact OU step: x relaxes to `mean` with time constant `tau`, stationary std `sigma`."""
         a = math.exp(-dt / tau)
-        return mean + (x - mean) * a + sigma * math.sqrt(1.0 - a * a) * float(self._rng.standard_normal())
+        return mean + (x - mean) * a + sigma * math.sqrt(1.0 - a * a) * self._normal()
 
     def at(self, t_ms: int) -> tuple[float, float, float]:
         """Return `(T_out degC, RH_out %, S W/m2)` at `t_ms` (must not go back in time)."""

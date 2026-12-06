@@ -28,5 +28,24 @@ and any `CONTRACT-CHANGE REQUEST`.
     measuring from the +2 degC initial state would contradict the 10.8 degC steady state in the 6.1 table.
   - Separate seeded RNG streams for weather and sensors (`default_rng([seed, k])`).
   - Extra: `Plant.env(reading)` builds the `sim/env` payload for mode B; `truth()["heater_h"]` = cumulative heater ON-hours.
-- Verify: `pytest tests/unit -k plant -q` → .............                                                            [100%]; `from ghdt.plant.plant import Plant` OK; ruff clean.
+- Verify: `pytest tests/unit -k plant -q` → 13 passed; `from ghdt.plant.plant import Plant` OK; ruff clean. (T02 later sped the inner loop up: 24 h ≈ 1.1 s CPU.)
 - Open issues: with sun the soil dries ~2 to 3 %/h, so a 24 h run with no pump reaches 0 % (expected: the pump fixes it).
+
+## T02: Virtual ESP32 edge logic and simulator runtime (2026-12-06)
+- Decisions:
+  - Edge keeps a *requested* actuator set (owned by the active mode) and an *effective* set (requested + safety);
+    telemetry/state always report the effective set. Exactly as pinned in `contracts/edge_logic.md`.
+  - `--duration-s` is **wall-clock** seconds (sim time = duration × speed), so `--speed 20 --duration-s 60`
+    gives the ~240 telemetry messages the acceptance expects; with `--speed 0` it is sim seconds.
+  - Extra CLI flags: `--mode {manual,rule,twin}` (edge boot mode, default rule), `--offline` (no MQTT, batch/tests),
+    `--log-level`. Commands are handled at the plant's current sim time, on the sim thread (queue from paho thread).
+  - `--edge external`: no status LWT from the plant (the firmware owns `status`); actuators come from `state.act`.
+  - Small speed-up to T01's inner loop (pre-drawn weather normals, list-comprehension RK4); results stay seeded and
+    deterministic, test (h) now ~1.1 s instead of ~1.5 s (it hit 3.4 s once under load).
+- Windows adaptations: no host `mosquitto_sub`; verified with a throwaway `eclipse-mosquitto:2.0.23` container
+  (T05 owns docker-compose) and `docker exec ... mosquitto_sub`. Git Bash needs `MSYS_NO_PATHCONV=1` when passing
+  absolute container paths to `docker run/exec`.
+- Verify: `pytest tests/unit -k edge -q && pytest tests/contract -q` → all pass (full suite 89 passed, 11 s).
+  Live: `ghdt-sim --speed 20 --duration-s 60` → 240 telemetry published, 240 received and schema-valid; a dashboard
+  cmd `{"set":{"fan":1}}` gave the next state `fan=1, mode=manual, last_cmd.accepted=true`.
+- Open issues: none.

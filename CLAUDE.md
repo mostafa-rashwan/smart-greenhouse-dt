@@ -54,6 +54,8 @@ as the shell. Consequences every task must respect:
 - No host `mosquitto_sub`/`mosquitto_pub`: use
   `docker compose exec mosquitto mosquitto_sub -t 'course/+/greenhouse/#' -C 5 -v`
   (or a short paho script). Adapt verify commands that call them and note it in NOTES.md.
+- Git Bash rewrites absolute paths like `/mosquitto-no-auth.conf` in `docker run/exec` args: prefix with
+  `MSYS_NO_PATHCONV=1`.
 - Paths with spaces: the repo lives in `.../Smart Green House`. Always quote paths in shell and Makefile.
 - Line endings: keep `.sh`, `Makefile`, `*.conf` as LF (see `.gitattributes`).
 - Docker Desktop (WSL2 backend) must be running for `make up`; check with `docker info`.

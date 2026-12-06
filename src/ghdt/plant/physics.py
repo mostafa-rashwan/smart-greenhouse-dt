@@ -75,15 +75,11 @@ def _clamp(x: State) -> State:
 
 def rk4_step(x: State, u: Inputs, w: WeatherSample, p: PhysicsParams, dt: float) -> State:
     """Advance `x` by `dt` seconds with classic RK4 (inputs and weather held constant)."""
+    h2 = 0.5 * dt
     k1 = derivatives(x, u, w, p)
-    x2 = tuple(xi + 0.5 * dt * ki for xi, ki in zip(x, k1, strict=True))
-    k2 = derivatives(x2, u, w, p)  # type: ignore[arg-type]
-    x3 = tuple(xi + 0.5 * dt * ki for xi, ki in zip(x, k2, strict=True))
-    k3 = derivatives(x3, u, w, p)  # type: ignore[arg-type]
-    x4 = tuple(xi + dt * ki for xi, ki in zip(x, k3, strict=True))
-    k4 = derivatives(x4, u, w, p)  # type: ignore[arg-type]
-    new = tuple(
-        xi + dt / 6.0 * (a + 2.0 * b + 2.0 * c + d)
-        for xi, a, b, c, d in zip(x, k1, k2, k3, k4, strict=True)
-    )
-    return _clamp(new)  # type: ignore[arg-type]
+    k2 = derivatives(tuple([a + h2 * b for a, b in zip(x, k1)]), u, w, p)  # type: ignore[arg-type]  # noqa: B905
+    k3 = derivatives(tuple([a + h2 * b for a, b in zip(x, k2)]), u, w, p)  # type: ignore[arg-type]  # noqa: B905
+    k4 = derivatives(tuple([a + dt * b for a, b in zip(x, k3)]), u, w, p)  # type: ignore[arg-type]  # noqa: B905
+    c = dt / 6.0
+    new = [xi + c * (a + 2.0 * b + 2.0 * cc + d) for xi, a, b, cc, d in zip(x, k1, k2, k3, k4)]  # noqa: B905
+    return _clamp(tuple(new))  # type: ignore[arg-type]
