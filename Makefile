@@ -34,14 +34,15 @@ test: ## Unit + contract tests (offline, < 60 s)
 test-int: ## Integration tests (needs `make up`)
 	GHDT_INT=1 $(PY) -m pytest tests/integration -q
 
-up: ## Start core containers
-	$(COMPOSE) up -d
+up: ## Start core containers and wait until healthy
+	@test -f .env || cp .env.example .env
+	$(COMPOSE) up -d --build --wait --wait-timeout 180 mosquitto influxdb grafana nodered
 
-down: ## Stop containers
-	$(COMPOSE) down
+down: ## Stop containers (data volumes are kept)
+	$(COMPOSE) --profile app down
 
 app-up: ## Start python services in containers (profile app)
-	$(COMPOSE) --profile app up -d
+	$(COMPOSE) --profile app up -d --build
 
 sim: ## Run plant + python edge at SIM_SPEED
 	$(VENV_BIN)/ghdt-sim
@@ -74,10 +75,12 @@ fw-pack: ## Pack firmware for wokwi.com
 	@if [ -f firmware/tools/pack_wokwi.py ]; then $(PY) firmware/tools/pack_wokwi.py; else echo "TODO: T04"; fi
 
 bridge-on: ## Bridge team topics to HiveMQ (mode B)
-	@echo "TODO: T05/T12"
+	$(PY) -c "from ghdt.common.settings import Settings; from pathlib import Path; t = Path('mosquitto/bridge.conf.template').read_text(); Path('mosquitto/conf.d/bridge.conf').write_bytes(t.replace('\$${TEAM_ID}', Settings.load().team_id).encode())"
+	$(COMPOSE) restart mosquitto
 
 bridge-off: ## Remove the bridge
-	@echo "TODO: T05/T12"
+	$(PY) -c "from pathlib import Path; Path('mosquitto/conf.d/bridge.conf').unlink(missing_ok=True)"
+	$(COMPOSE) restart mosquitto
 
 figures: ## Regenerate report figures
 	@echo "TODO: T11/T13"

@@ -1,0 +1,9 @@
+.venv
+.git
+.env
+data
+report
+firmware/.pio
+**/__pycache__
+.pytest_cache
+.ruff_cache

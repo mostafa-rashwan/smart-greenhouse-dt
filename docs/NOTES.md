@@ -64,3 +64,23 @@ and any `CONTRACT-CHANGE REQUEST`.
 - Verify: `pytest tests/unit -k twin -q` → 17 passed; `pytest tests/contract/test_isolation.py -q` → 1 passed.
   KF on synthetic data (σ = 0.15) gives RMSE(est, truth) < 0.15.
 - Open issues: none.
+
+## T05: Infrastructure: Docker Compose, Mosquitto, InfluxDB, Grafana, Node-RED (2026-12-06)
+- Decisions:
+  - Compose project name `ghdt`; `make up` = `docker compose up -d --build --wait` on the 4 core services, so it
+    returns only when all are healthy (first run incl. Node-RED image build ≈ 75 s, later ≈ 30 s).
+  - `docker/python.Dockerfile` uses `pip install -e .` (not `pip install .`) so `ghdt.common.schemas` still finds
+    `/app/contracts/schemas`. Added a root `.dockerignore` (keeps `.venv`, `.git`, `.env`, `data` out of the build context).
+  - Grafana: anonymous Viewer on; admin login stays the image default `admin/admin` (used by the integration test).
+  - Mosquitto: `connection_messages false` because healthchecks connect every 5 s.
+  - **Bridge template deviates from 7.2 by one line: `notifications false`.** With the default bridge notifications
+    Mosquitto sets a `$SYS/...` will topic, and broker.hivemq.com drops the connection right after CONNECT. Verified:
+    with the line, a cmd published locally arrives at `broker.hivemq.com`.
+  - `bridge-on` renders the template with a Python one-liner (no `envsubst` on Windows); `bridge-off` deletes the file.
+  - Placeholders created: `nodered/flows.json` = `[]`, `grafana/dashboards/greenhouse.json` (empty panels).
+- Windows adaptations: `MSYS_NO_PATHCONV=1` for `docker exec` with absolute container paths; healthchecks run inside
+  the containers so they are shell-agnostic.
+- Verify: `make up && GHDT_INT=1 pytest tests/integration/test_infra.py -q && docker compose ps` → 4 passed; mosquitto,
+  influxdb, grafana, nodered all `healthy`. Python app image builds and `ghdt-sim` runs inside it.
+- Open issues: Node-RED `flows.json` is a single-file bind mount; if deploying from the editor fails with EBUSY on
+  Windows, T09 should regenerate flows with `build_flows.py` instead of editing in the UI.

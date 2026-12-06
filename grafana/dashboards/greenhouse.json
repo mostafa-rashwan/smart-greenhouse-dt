@@ -1,0 +1,11 @@
+{
+  "uid": "greenhouse",
+  "title": "Greenhouse Digital Twin",
+  "tags": ["ghdt"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {"from": "now-1h", "to": "now"},
+  "refresh": "5s",
+  "panels": []
+}

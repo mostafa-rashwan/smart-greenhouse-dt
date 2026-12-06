@@ -1,0 +1,126 @@
+# Smart Greenhouse DT platform (contract 7.1). `make up` starts the four core services;
+# `make app-up` also starts the Python services (profile "app"). Values come from .env.
+name: ghdt
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    ports: ["1883:1883", "9001:9001"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/conf.d:/mosquitto/config/conf.d:ro
+      - mosquitto-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/#' -C 1 -W 3 > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.10.1
+    ports: ["8086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_ADMIN_USER:-admin}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_ADMIN_PASSWORD:-adminadmin}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG:-course}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUX_BUCKET:-greenhouse}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:-dev-token-change-me}
+    volumes:
+      - influx-data:/var/lib/influxdb2
+      - influx-config:/etc/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.4.16
+    ports: ["3000:3000"]
+    environment:
+      INFLUX_TOKEN: ${INFLUX_TOKEN:-dev-token-change-me}
+      INFLUX_ORG: ${INFLUX_ORG:-course}
+      INFLUX_BUCKET: ${INFLUX_BUCKET:-greenhouse}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: light
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      influxdb: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:3000/api/health > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  nodered:
+    build:
+      context: .
+      dockerfile: docker/nodered.Dockerfile
+    image: ghdt-nodered:local
+    ports: ["1880:1880"]
+    environment:
+      TEAM_ID: ${TEAM_ID:-gh-change-me}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      TZ: UTC
+    volumes:
+      - ./nodered/flows.json:/data/flows.json
+      - ./nodered/settings.js:/data/settings.js:ro
+    depends_on:
+      mosquitto: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:1880/ > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  sim:
+    profiles: ["app"]
+    build: {context: ., dockerfile: docker/python.Dockerfile}
+    image: ghdt-python:local
+    command: ["sh", "-c", "ghdt-sim --speed ${SIM_SPEED:-1}"]
+    env_file: .env
+    environment: &pyenv
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      INFLUX_URL: http://influxdb:8086
+    depends_on:
+      mosquitto: {condition: service_healthy}
+
+  twin:
+    profiles: ["app"]
+    image: ghdt-python:local
+    build: {context: ., dockerfile: docker/python.Dockerfile}
+    command: ["ghdt-twin"]
+    env_file: .env
+    environment: *pyenv
+    depends_on:
+      mosquitto: {condition: service_healthy}
+
+  recorder:
+    profiles: ["app"]
+    image: ghdt-python:local
+    build: {context: ., dockerfile: docker/python.Dockerfile}
+    command: ["ghdt-recorder"]
+    env_file: .env
+    environment: *pyenv
+    depends_on:
+      mosquitto: {condition: service_healthy}
+      influxdb: {condition: service_healthy}
+
+volumes:
+  mosquitto-data:
+  influx-data:
+  influx-config:
+  grafana-data:
