@@ -13,8 +13,6 @@ over broker.hivemq.com. The automated check (`tests/integration/test_wokwi_sil.p
 5 s ± 1 s (13 samples), firmware temperature within 0.37 °C of the truth (13 pairs), and a fan command changed the
 plant's temperature slope from +3.50 to −9.29 °C/h <!-- src: report/tables/latency_wokwi.md -->.
 
-[[TODO: Wokwi screenshots (report/figures/wokwi_*.png, see firmware/SIL.md)]]
-
 ## 7.2 Twin accuracy
 
 <!-- src: report/tables/calib_metrics.md -->

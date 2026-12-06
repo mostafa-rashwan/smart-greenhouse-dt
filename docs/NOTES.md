@@ -339,3 +339,5 @@ and any `CONTRACT-CHANGE REQUEST`.
 - First attempt failed (3 telemetry messages): the Wokwi tab was in the background and Chrome throttled the
   simulation. Fix: keep Wokwi in its own visible window (added to SIL.md troubleshooting). Firmware unchanged.
 - Open: the 4 Wokwi screenshots; parity rows 4 to 6 are checked by hand during the demo.
+- Change: Rashwan watched the Wokwi run live and does not want the Wokwi screenshots; their TODOs were removed
+  from chapters 4 and 7 and from SIL.md.

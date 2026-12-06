@@ -71,8 +71,3 @@ on the 12 V input. The fan/heater interlock in the edge logic means the real pea
 ## 4.6 Prototype images
 
 The Wokwi circuit stands in for prototype photographs.
-
-[[TODO: screenshot of the Wokwi circuit running, with the fan LED on, saved as report/figures/wokwi_circuit.png
-(T12)]]
-
-[[TODO: screenshot of the Wokwi serial monitor showing telemetry lines (T12)]]

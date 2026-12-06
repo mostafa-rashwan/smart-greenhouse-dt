@@ -31,16 +31,7 @@ twin / Node-RED --> cmd --> Mosquitto --bridge--> HiveMQ --> Wokwi ESP32
 5. In a second terminal run the check (takes about 3 minutes, sends fan commands):
    `GHDT_INT=1 GHDT_WOKWI=1 .venv/Scripts/python -m pytest tests/integration/test_wokwi_sil.py -q`
    It writes `report/tables/latency_wokwi.md`.
-6. Take the screenshots below, then Ctrl-C the script (it removes the bridge) and stop Wokwi.
-
-## Screenshots to save (`report/figures/`)
-
-| File | What it must show |
-|---|---|
-| `wokwi_circuit.png` | Wokwi circuit running, fan LED on, OLED readable |
-| `wokwi_serial.png` | serial monitor with `source PLANT`, `MQTT connected`, several `tel seq=` lines and a `cmd ... accepted=1` |
-| `wokwi_nodered_twin.png` | Node-RED twin page with `src: wokwi` data and a decision reason |
-| `wokwi_grafana.png` | Grafana measured vs predicted panel during the Wokwi run |
+6. Ctrl-C the script (it removes the bridge) and stop Wokwi.
 
 ## Parity statement
 
