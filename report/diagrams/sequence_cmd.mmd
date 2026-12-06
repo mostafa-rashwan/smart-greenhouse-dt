@@ -1,0 +1,28 @@
+%% A twin command round trip, and the watchdog fallback (sections 5.6 and 6.5).
+sequenceDiagram
+  autonumber
+  participant P as Truth plant
+  participant E as Edge (ESP32)
+  participant B as MQTT broker
+  participant T as Twin
+  participant N as Node-RED
+  P->>E: sensor readings (every 5 s)
+  E->>B: P/telemetry {seq, temp, act, mode: twin}
+  B->>T: telemetry
+  T->>T: KF update, 30-min forecast,<br/>predictive controller decides
+  T->>B: P/twin/predict {t_est, t_pred_h}
+  B->>E: predict (heartbeat, resets 30 s watchdog)
+  T->>B: P/cmd {src: twin, set: {fan: 1}, decision.reason}
+  B->>E: cmd
+  E->>E: precedence check: mode == twin and no fallback
+  E->>P: fan ON
+  E->>B: P/state {act.fan: 1, last_cmd: accepted}
+  B->>T: state (ledger)
+  B->>N: state (dashboard shows decision)
+  Note over T: twin process stops
+  E->>E: 30 s without predict -> fallback
+  E->>B: P/alarm TWIN_OFFLINE, telemetry fallback: true
+  E->>P: rule hysteresis drives the actuators
+  Note over T: twin restarts
+  T->>B: P/twin/predict
+  B->>E: predict -> fallback clears

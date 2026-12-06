@@ -1,0 +1,35 @@
+%% Five-layer digital-twin architecture (section 5.1). Rendered by report/diagrams/render.sh.
+flowchart TB
+  subgraph L1["1 Physical layer (simulated)"]
+    PL["Truth plant ghdt.plant<br/>2-node thermal + humidity + soil<br/>weather: sun, clouds, outdoor T"]
+    SEN["Sensor models<br/>DHT22 x2, soil ADC, BH1750"]
+    ACT["Actuator models<br/>fan, heater lamp, pump, PWM grow light"]
+    PL --> SEN
+    ACT --> PL
+  end
+  subgraph L2["2 Edge layer"]
+    EDGE["ESP32 edge<br/>Python copy ghdt.edge or Wokwi firmware<br/>rule hysteresis, safety, watchdog"]
+  end
+  subgraph L3["3 Communication layer"]
+    MQ["Mosquitto MQTT broker<br/>course/TEAM/greenhouse/#<br/>JSON schema v1"]
+    HB["HiveMQ public broker<br/>(mode B bridge)"]
+  end
+  subgraph L4["4 Digital-twin layer"]
+    TW["Twin ghdt.twin<br/>1st-order model + Kalman filter<br/>30-min forecast, predictive controller, what-if"]
+    CAL["Calibration ghdt.calib<br/>least squares, validation"]
+  end
+  subgraph L5["5 Application layer"]
+    REC["Recorder -> InfluxDB 2.10 + CSV"]
+    GRA["Grafana dashboard"]
+    NR["Node-RED Dashboard 2<br/>monitor, control, what-if"]
+  end
+  SEN -- readings --> EDGE
+  EDGE -- actuator outputs --> ACT
+  EDGE <--> MQ
+  MQ -. bridge .- HB
+  MQ <--> TW
+  MQ --> REC
+  REC --> GRA
+  NR <--> MQ
+  CAL -. "params.json" .-> TW
+  REC -. "CSV datasets" .-> CAL

@@ -1,0 +1,16 @@
+%% One 5-s cycle of data through the system (section 5.3).
+flowchart LR
+  P["Truth plant<br/>(1-s physics step)"] -- "sensor readings" --> E["Edge<br/>sample every 5 s"]
+  E -- "P/telemetry<br/>temp, rh, soil, lux, act, mode" --> B(("MQTT<br/>broker"))
+  B -- telemetry --> T["Twin<br/>KF update + forecast"]
+  T -- "P/twin/predict<br/>t_est, t_pred_h, rmse_h<br/>(also edge heartbeat)" --> B
+  T -- "P/cmd (twin mode)<br/>set + decision.reason" --> B
+  B -- cmd --> E
+  E -- "P/state (retained)<br/>act, mode, last_cmd" --> B
+  E -- "P/alarm" --> B
+  B --> R["Recorder"] --> I[("InfluxDB<br/>telemetry, twin, state,<br/>alarm, command, truth")]
+  I --> G["Grafana"]
+  B <--> N["Node-RED<br/>dashboard"]
+  N -- "P/twin/whatif/req" --> B
+  B -- "P/twin/whatif/res" --> N
+  P -. "P/sim/truth (recorder only,<br/>never the twin)" .-> B

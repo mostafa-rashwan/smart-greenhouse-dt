@@ -1,0 +1,27 @@
+%% ESP32 firmware (firmware/src/sketch.ino + logic.cpp): non-blocking millis() scheduler.
+flowchart TD
+  S([Power on]) --> SU["setup(): Serial, actuators OFF,<br/>sensors, OLED, Wi-Fi + MQTT (LWT status)"]
+  SU --> L{"loop()"}
+  L --> NL["netLoop(): keep Wi-Fi/MQTT alive,<br/>dispatch incoming messages"]
+  NL --> T5{"5 s since last sample?<br/>(SRC_HW)"}
+  T5 -- no --> T1
+  T5 -- yes --> RD["Read DHT22 x2, soil ADC, light"]
+  RD --> PR
+  MSG(["MQTT message arrives"]) --> TP{"topic?"}
+  TP -- "sim/env (SRC_PLANT)" --> PR
+  TP -- "twin/predict" --> HBT["store twin heartbeat ts"]
+  TP -- cmd --> CMD["onCommand: precedence rules<br/>(mode, dashboard/cli -> manual,<br/>twin only in twin mode)"]
+  CMD --> AP2["apply actuators,<br/>publish state (retained)"]
+  PR["process(reading)"] --> WD{"twin mode and<br/>no predict for 30 s?"}
+  WD -- yes --> FB["fallback = true,<br/>alarm TWIN_OFFLINE"]
+  WD -- no --> MODE
+  FB --> MODE{"mode"}
+  MODE -- "rule / fallback" --> RULE["hysteresis rules:<br/>fan 30/27 °C, heater 16/19 °C,<br/>pump 35/60 %, grow 5000/9000 lux"]
+  MODE -- "twin / manual" --> KEEP["keep commanded outputs"]
+  RULE --> SAFE
+  KEEP --> SAFE["safety (always wins):<br/>heater off >= 35 °C, fan forced >= 38 °C,<br/>pump 30 s max + 60 s lock, fan/heater interlock"]
+  SAFE --> OUT["drive relays + PWM,<br/>publish telemetry + alarms, update OLED"]
+  OUT --> T1{"1 s since state check?"}
+  T1 -- yes --> ST["publish state if changed<br/>or 60 s elapsed"]
+  T1 -- no --> L
+  ST --> L
