@@ -68,7 +68,7 @@ identification quality and structural model error, not agreement with a real gre
 | `src/ghdt/experiments/` | control comparison, what-if scenarios, latency |
 | `firmware/` | ESP32 firmware (PlatformIO / Wokwi), circuit `diagram.json`, checker |
 | `nodered/`, `grafana/`, `mosquitto/`, `docker/`, `docker-compose.yml` | services and dashboards |
-| `report/` | chapters, figures, tables, schematic and diagram generators, slides outline, video script, Q&A |
+| `report/` | chapters, figures, tables, schematic and diagram generators, slides outline, Q&A |
 | `docs/` | `TASKS.md` (spec), `PLAN.md`, `NOTES.md` (decisions and verify logs), `RUNBOOK.md` (defence day) |
 | `tests/` | unit, contract and integration tests |
 

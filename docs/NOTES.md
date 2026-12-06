@@ -296,7 +296,7 @@ and any `CONTRACT-CHANGE REQUEST`.
   fault alarm. The section-4 limitations paragraph is in chapter 7.
 - AI-use declaration drafted in chapter 6.1 (to adapt to the course policy).
 - Remaining `[[TODO]]` (12) are human items only: Wokwi run and latency (T12), dashboard and Wokwi screenshots,
-  instructor confirmation, course AI policy, video link, contribution table. No TODO hides a missing number
+  instructor confirmation, course AI policy, contribution table. No TODO hides a missing number
   from our own runs except the T12 Wokwi latency.
 - Verify: `grep -c "UNVERIFIED" report/references_candidates.md` -> 26; `grep -rn "TODO" report/chapters | wc -l`
   -> 12 (all human/T12 items listed above).
@@ -326,3 +326,8 @@ and any `CONTRACT-CHANGE REQUEST`.
 - Choice: the test matches telemetry to truth by sim `ts` (exact, else nearest within 2.5 s), because the
   firmware stamps telemetry with the `sim/env` ts it read.
 - Not yet verified: needs the human Wokwi run. Open: screenshots `report/figures/wokwi_*.png`, parity table.
+
+## Change (2026-12-06): no demo video
+- Rashwan does not want a video. Removed `report/video_script.md`, the appendix "Demo video" section and its
+  TODO, and the video mentions in README and RUNBOOK. The live demo order stays in RUNBOOK. The T14 entry above
+  still names the script as originally delivered; it no longer exists.

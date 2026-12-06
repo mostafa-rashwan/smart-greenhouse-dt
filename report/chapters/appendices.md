@@ -90,10 +90,6 @@ end-to-end integration test (T10), the calibration metrics (T06, T11) and the ex
 `report/tables/`: `calib_params.md`, `calib_metrics.md`, `param_recovery.md`, `exp_kpis.md`, `exp_whatif.md`,
 `exp_e6.md`, `latency.md`, `wiring.md`, `bom.md`, `power_budget.md`, `topics.md`.
 
-## E. Demo video
+## E. Contribution table
 
-[[TODO: video link after recording (script in report/video_script.md)]]
-
-## F. Contribution table
-
-[[TODO: team members, student IDs, and who did what (requirements, review, testing, report sections, video)]]
+[[TODO: team members, student IDs, and who did what (requirements, review, testing, report sections, live demo)]]
