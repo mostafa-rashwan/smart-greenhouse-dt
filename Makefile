@@ -14,7 +14,7 @@ PIP  := $(PY) -m pip
 COMPOSE := docker compose
 
 .PHONY: help setup lint test test-int up down app-up sim sim-fast sim-external twin recorder \
-        calibrate experiments flows fw-build fw-pack bridge-on bridge-off figures demo release-check
+        calibrate experiments flows fw-build fw-pack bridge-on bridge-off figures demo smoke latency release-check
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -85,8 +85,14 @@ bridge-off: ## Remove the bridge
 figures: ## Regenerate report figures
 	@echo "TODO: T11/T13"
 
-demo: ## up + app-up + print URLs
-	@echo "TODO: T10"
+demo: ## up + sim/twin/recorder on this host, print URLs, follow the twin log (SPEED=10 MODE=twin)
+	bash scripts/demo.sh
+
+smoke: ## 60-s smoke check (needs `make up`)
+	bash scripts/smoke.sh
+
+latency: ## Loop latency table (needs `make up`) -> report/tables/latency.md
+	$(PY) -m ghdt.experiments.latency --n 100
 
 release-check: ## Final release check
 	@echo "TODO: T15"

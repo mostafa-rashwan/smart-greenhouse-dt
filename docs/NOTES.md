@@ -214,3 +214,27 @@ and any `CONTRACT-CHANGE REQUEST`.
 - Mode A live loop visible in Node-RED (all 5 pages) and Grafana (11 panels) with sim + twin + recorder.
 - `params.json` calibrated (T06). E5 `rmse_h(30 min)` = 1.07 °C reported (target < 1.0 missed; cause documented
   under T06: controller switching inside the horizon; 0.49 °C when the actuators do not switch). E6 = 1.57 °C.
+
+## T10: End-to-end integration, hardening and demo scripts (2026-12-06)
+- Bug fixes outside T10's files (minimal patches):
+  - `src/ghdt/edge/node.py`: commands were handled only once per 1-s sim step, so at speed 1 a command waited up
+    to 1 s (mean ~0.5 s) before the edge reacted; a real ESP32 reacts in its MQTT callback. The step loop now
+    waits for the step's wall deadline *while* handling incoming messages (`_handle_inbox(timeout=...)`).
+    Sim time and results are unchanged (speed 0 / batch untouched).
+  - `src/ghdt/edge/node.py`: `--start now` (current UTC time), so Grafana's default "last 1 h" shows live data.
+  - `Makefile`: besides `demo` (owned), added `smoke` and `latency` helper targets.
+- `tests/integration/test_e2e.py` uses a private team id and a private sim day (2026-01-01 11:00 UTC) and deletes
+  that day from InfluxDB afterwards, so it never mixes with dashboard data. Scenario: heater ON by a dashboard
+  command (-> manual), mode twin -> the twin switches it OFF (accepted); dashboard cmd -> manual, a `src:twin`
+  cmd -> rejected "not in twin mode"; twin killed -> TWIN_OFFLINE + fallback, restarted -> clears; rows in
+  telemetry/twin/state. Runs in ~26 s wall at speed 20.
+- `latency.py` measures with one observer's wall clock (message `ts` is sim time, stamped at the end of the 1-s
+  step, so it is not a wall timestamp). L1 = telemetry received -> predict (same seq) received, i.e. both MQTT hops
+  plus the twin's work (an upper bound of "telemetry -> twin receive"); L2 = cmd published -> state with that id.
+- `scripts/demo.sh` (make demo): make up, then recorder + twin + sim (`--start now`, SPEED=10, MODE=twin) on the
+  host, logs in `data/runs/demo-*`, prints the URLs, follows the twin log. `scripts/smoke.sh` (make smoke): 60-s
+  check of containers, dashboards and a 45-s live run.
+- Verify: `make up` -> healthy; `make test-int` twice in a row -> 8 passed both times; `make smoke` -> SMOKE OK
+  (90 telemetry, 90 predictions); `python -m ghdt.experiments.latency --n 100` -> L1 mean 24.0 / p95 44.2 /
+  max 45.3 ms (< 50), L2 mean 27.5 / p95 52.2 / max 52.6 ms (< 200). L1 is bimodal (p50 39.9 > mean): Windows
+  timer granularity (~15 ms) in the twin's queue wait.

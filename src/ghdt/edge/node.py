@@ -36,7 +36,9 @@ SCENARIOS = {"default": {}, "dry_soil": {"soil_dry_multiplier": 10.0}}
 
 
 def parse_start(text: str) -> int:
-    """ISO-8601 time (e.g. 2026-06-15T06:00:00Z) to epoch ms."""
+    """ISO-8601 time (e.g. 2026-06-15T06:00:00Z) or `now` (current UTC time) to epoch ms."""
+    if text.strip().lower() == "now":
+        return int(time.time() * 1000)
     dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
@@ -48,7 +50,7 @@ def build_parser(s: Settings) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ghdt-sim", description=__doc__.splitlines()[0])
     p.add_argument("--speed", type=float, default=s.sim_speed, help="sim seconds per wall second (0 = max)")
     p.add_argument("--seed", type=int, default=s.sim_seed)
-    p.add_argument("--start", default=s.sim_start, help="sim start time, ISO-8601 UTC")
+    p.add_argument("--start", default=s.sim_start, help="sim start time, ISO-8601 UTC or `now`")
     p.add_argument("--edge", choices=["python", "external"], default="python")
     p.add_argument(
         "--duration-s", type=float, default=0,
@@ -125,10 +127,18 @@ class SimNode:
             self.client.publish(topic, json.dumps(payload, separators=(",", ":")), qos=qos, retain=retain)
 
     # ----- simulation ---------------------------------------------------------------------
-    def _handle_inbox(self) -> None:
+    def _handle_inbox(self, timeout: float | None = None) -> None:
+        """Handle queued messages; with `timeout`, also wait up to that long (wall s) for new ones."""
+        deadline = None if timeout is None else time.monotonic() + timeout
         while True:
             try:
-                topic, raw = self.inbox.get_nowait()
+                if deadline is None:
+                    topic, raw = self.inbox.get_nowait()
+                else:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        return
+                    topic, raw = self.inbox.get(timeout=remaining)
             except queue.Empty:
                 return
             try:
@@ -181,7 +191,7 @@ class SimNode:
         dur, speed = self.args.duration_s, self.args.speed
         steps = int(round(dur * speed if speed > 0 else dur)) if dur > 0 else None
         i = 0
-        last_log = time.monotonic()
+        last_log = wall0 = time.monotonic()
         while not self._stop and (steps is None or i < steps):
             self._handle_inbox()
             act = self.edge.actuators if self.edge is not None else self.external_act
@@ -193,7 +203,11 @@ class SimNode:
                 state = self.edge.pop_state_if_due(self.plant.now_ms)
                 if state is not None:
                     self._publish_state(state)
-            self.clock.sleep_until_next(1.0)
+            # Wait for the next step's wall deadline while handling commands as they arrive (like the
+            # ESP32's MQTT callback), instead of only once per step (T10 latency fix).
+            self.clock.advance(1.0)
+            if speed > 0:
+                self._handle_inbox(timeout=wall0 + i / speed - time.monotonic())
             if time.monotonic() - last_log > 10:
                 last_log = time.monotonic()
                 tr = self.plant.truth()
