@@ -9,7 +9,7 @@
 static EdgeLogic edge(MODE_RULE);
 static uint32_t lastSampleMs = 0;
 static uint32_t lastStateCheckMs = 0;
-static int64_t lastSimTs = 0;  // newest sim/env ts (SRC_PLANT time base)
+[[maybe_unused]] static int64_t lastSimTs = 0;  // newest sim/env ts (SRC_PLANT time base)
 static Reading lastReading = {0, NAN, NAN, 0, 0, NAN, NAN};
 
 static int64_t nowMs() {

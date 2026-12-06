@@ -208,7 +208,8 @@ bool EdgeLogic::validateCmd(JsonDocument& cmd, char* why, size_t whyLen) {
       snprintf(why, whyLen, "invalid: set");
       return false;
     }
-    for (JsonPair kv : o["set"].as<JsonObject>()) {
+    JsonObject setObj = o["set"].as<JsonObject>();
+    for (JsonPair kv : setObj) {
       const char* k = kv.key().c_str();
       if (!kv.value().is<int>()) { snprintf(why, whyLen, "invalid: set/%s", k); return false; }
       int v = kv.value().as<int>();
@@ -236,7 +237,8 @@ void EdgeLogic::onCommand(int64_t now, JsonDocument& cmd, JsonDocument& state) {
       else if (!human && fallback) { ok = false; snprintf(why, sizeof why, "fallback active"); }
       else {
         if (human && !hasMode) setMode(MODE_MANUAL, now);
-        for (JsonPair kv : o["set"].as<JsonObject>()) {
+        JsonObject setObj = o["set"].as<JsonObject>();
+        for (JsonPair kv : setObj) {
           const char* k = kv.key().c_str();
           uint8_t v = (uint8_t)kv.value().as<int>();
           if (!strcmp(k, "fan")) req.fan = v;

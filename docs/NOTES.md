@@ -139,3 +139,19 @@ and any `CONTRACT-CHANGE REQUEST`.
   known inputs 0.75). Same cause as E5: the forecast assumes actuators held, and the twin controller switches the
   heater inside the horizon. Open: a controller-aware forecast (simulate the controller inside the horizon) would
   fix most of it; candidate for T11.
+
+## T04: Wokwi ESP32 firmware (2026-12-06)
+- Note: the firmware sources were first committed together with T06 (8f2a039) while the ESP32 toolchain was
+  still downloading; this entry closes T04 after the build was verified.
+- Decisions: C++ port of `EdgeLogic` (same safety order, pump lockout, watchdog/fallback, alarm and state
+  rate limits, command validation and precedence); `SENSOR_SOURCE` = `SRC_HW` (Wokwi sliders) or `SRC_PLANT`
+  (values from `sim/env`, mode B); `TELEMETRY_SRC "wokwi"`; PubSubClient buffer 1024, LWT on `status`;
+  LEDC code branches for Arduino-ESP32 core v2/v3. `tools/pack_wokwi.py` writes `firmware/wokwi_bundle/`
+  (gitignored) with TEAM_ID from `.env` and `--source hw|plant`.
+- Fixes during build: GCC `-Wdangling-reference` false positives on ArduinoJson range-for over a temporary
+  `JsonObject` (bound to a local first), unused `lastSimTs` marked `[[maybe_unused]]`. Build is warning-free
+  in project code.
+- Verify: `cd firmware && pio run` -> SUCCESS (RAM 16.4 %, Flash 80.1 %); `check_diagram.py` -> 10 pins and
+  21 thresholds match; `pack_wokwi.py` -> 14 files, TEAM_ID=gh-ae4532. `wokwi-cli` not run (no WOKWI_CLI_TOKEN).
+- Open (human): the 5-min manual Wokwi run with MQTT Explorer on broker.hivemq.com, and the DHT22 > 30 °C
+  fan-LED check in rule mode.
