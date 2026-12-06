@@ -1,0 +1,57 @@
+# Truth plant parameters (section 6.1). Frozen after T01.
+# The twin, the calibration fitter and the KPI code must NEVER read this file.
+
+physics:
+  tau_env: 900.0        # s, envelope + infiltration time constant
+  kappa_f: 3.0          # fan multiplies air exchange by (1 + kappa_f) = 4
+  tau_am: 600.0         # s, air -> mass coupling
+  tau_ma: 2400.0        # s, mass -> air coupling
+  k_h: 0.012            # degC/s heater gain (about +10.8 degC steady with fan off)
+  tau_h: 60.0           # s, heater lamp warm-up
+  g_s: 1.5e-5           # degC/s per W/m2 solar gain (about +8 degC at 600 W/m2)
+  g_ms: 5.0e-6          # degC/s per W/m2 solar into the thermal mass
+  g_g: 0.002            # degC/s grow-light heat at 100 %
+  e_s: 0.0025           # g/m3/s evaporation
+  q_p: 0.5              # %/s pump (10 s pulse = +5 %)
+  e_t: 0.0006           # %/s evapotranspiration (about 2 %/h)
+  d_r: 0.002            # 1/s drainage above 70 %
+  tau_soil: 30.0        # s, soil sensor lag
+  soil_dry_multiplier: 1.0   # scenario knob: multiplies e_t (demo uses 10)
+
+weather:
+  t_mean: 20.0          # degC
+  t_amp: 5.0            # degC, peak at 15:00
+  t_ou_sigma: 0.3       # degC stationary std
+  t_ou_tau: 1800.0      # s (theta = 1/1800)
+  s_peak: 650.0         # W/m2 clear-sky peak
+  kappa_mean: 0.85
+  kappa_sigma: 0.1
+  kappa_tau: 1200.0     # s (theta = 1/1200)
+  kappa_min: 0.3
+  kappa_max: 1.0
+  rh_mean: 60.0         # %
+  rh_amp: 15.0          # %
+  rh_min: 30.0
+  rh_max: 90.0
+
+sensors:
+  dht_in_t_bias: 0.2
+  dht_in_rh_bias: -1.0
+  dht_out_t_bias: -0.1
+  dht_out_rh_bias: 0.5
+  dht_t_noise: 0.15
+  dht_rh_noise: 1.0
+  dht_null_p: 0.002
+  soil_raw_dry: 3000.0
+  soil_raw_slope: 18.0  # counts per % moisture
+  soil_raw_noise: 12.0
+  lux_per_wm2: 96.0
+  lux_grow_full: 8000.0
+  lux_rel_noise: 0.01
+  ts_jitter_ms: 50
+
+initial:
+  t_above_out: 2.0      # T_a = T_m = T_out(t0) + 2
+  eta: 0.0
+  theta: 50.0
+  rh: 65.0

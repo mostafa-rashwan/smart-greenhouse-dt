@@ -17,3 +17,16 @@ and any `CONTRACT-CHANGE REQUEST`.
 - Verify: `make setup && make test && ghdt-twin && ghdt-sim` → 37 passed; both scripts print "not implemented" and exit 0;
   all 5 console scripts installed; `ruff check src tests` clean.
 - Open issues: none.
+
+## T01: Virtual greenhouse physics, weather and sensors (2026-12-06)
+- Decisions:
+  - Physics uses plain Python floats/tuples (no numpy in the inner loop): 24 h at 1-s RK4 steps takes ~1.3 s CPU.
+  - Weather and inputs are held constant over each 1-s RK4 sub-step (zero-order hold); OU processes use the exact
+    discrete update and start from their stationary distribution. Hour of day is UTC.
+  - `soil_dry_multiplier` scales evapotranspiration `e_t`. `fan_effective=False` makes the plant ignore the fan.
+  - Test (b) "rise 9.5 to 11.5 degC" is read as indoor excess over the frozen T_out after 6 h (got ~10.6 degC);
+    measuring from the +2 degC initial state would contradict the 10.8 degC steady state in the 6.1 table.
+  - Separate seeded RNG streams for weather and sensors (`default_rng([seed, k])`).
+  - Extra: `Plant.env(reading)` builds the `sim/env` payload for mode B; `truth()["heater_h"]` = cumulative heater ON-hours.
+- Verify: `pytest tests/unit -k plant -q` → .............                                                            [100%]; `from ghdt.plant.plant import Plant` OK; ruff clean.
+- Open issues: with sun the soil dries ~2 to 3 %/h, so a 24 h run with no pump reaches 0 % (expected: the pump fixes it).
