@@ -109,3 +109,33 @@ and any `CONTRACT-CHANGE REQUEST`.
 - Verify: `ghdt-calibrate all && pytest tests/unit -k "calib or recovery" -q && cat report/tables/calib_metrics.md`
   → runs in 16 s; 4 passed; metrics above. Full suite 108 passed.
 - Open issues: E6 pending T07.
+
+## T07: Twin engine, predictive controller, what-if and MQTT service (2026-12-06)
+- Decisions:
+  - `TwinEngine.on_telemetry` returns `(None, [], [])` for duplicates (seq seen in the last 64) or `ts <= last ts`,
+    and before the first temperature; callers skip a None predict.
+  - KF predict uses the previous sample's actuators, T_out and lux over the real `ts` gap (zero-order hold).
+  - `t_pred_h_off` removes the grow lamp's own light: `lux_offset = -8000·grow/100` (BH1750 lamp contribution
+    from the 6.1 sensor table; a device characteristic, not a fitted or truth thermal parameter). The grow-light
+    decision also uses this "natural" lux, otherwise the lamp's own light would switch it off (lux > 9000).
+  - Controller hour = UTC hour of the message ts (sim clock is UTC). Dwell is also restarted when the edge changes
+    an actuator on its own (e.g. safety), seen as a difference from the controller's last wish.
+  - Command = only the actuators that differ from the last known act (`set` holds the diff), with
+    `decision = {diff..., reason}`; the latest decision is repeated in every predict (`decision`) for dashboards.
+  - Known act = latest of telemetry `act` and `state.act`. Pending clears on matching `state.last_cmd.id` or 15 s.
+  - Forecast alarms use `t_pred_h` (current actuators), severity `warn`, 600 s per code.
+  - Service: one worker thread consumes a queue filled by MQTT callbacks. `twin/status` retained online + LWT offline
+    (dev `ghdt-twin`). DEVICE_OFFLINE (crit) once per outage after 30 s wall silence; its ts = last telemetry ts + silence.
+    Extra flag `--duration-s` (wall) to stop cleanly in scripts. Bad payloads are logged and ignored.
+  - What-if: baseline = current act, scenario = current act overridden by `req.act`; optional constant `t_out`/`lux`
+    from the request; reads a snapshot, never mutates the engine.
+- Verify:
+  - `pytest tests/unit -k "controller or engine" -q` -> 15 passed; full suite passes, `ruff check` clean.
+  - Live (make up): `ghdt-twin --duration-s 250` + `ghdt-sim --speed 10 --duration-s 240 --mode twin --start 09:00Z`:
+    480 telemetry -> 480 twin log lines; `rmse30=0.76` appears after 30 sim min; no cmd needed (T 25-26 °C, F 28.5 < 29).
+  - Acceptance over a simulated day (E6 batch, twin mode, seed 306, calibrated params): T_a in [17.26, 29.26] °C
+    (target [17, 30]), fan 2 + heater 10 = 12 switches (< 40). For comparison E5 rule mode: [15.98, 29.85], 28 switches.
+- E6 metrics (rerun of `ghdt-calibrate all`): rmse_1step 0.48, rmse_h(30) 1.57 (no switch 0.59, switched 3.22,
+  known inputs 0.75). Same cause as E5: the forecast assumes actuators held, and the twin controller switches the
+  heater inside the horizon. Open: a controller-aware forecast (simulate the controller inside the horizon) would
+  fix most of it; candidate for T11.

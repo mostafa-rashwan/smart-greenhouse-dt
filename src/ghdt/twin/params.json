@@ -56,7 +56,7 @@
     "pending_timeout_s": 15
   },
   "fit_info": {
-    "date": "2026-12-06T12:08:00+00:00",
+    "date": "2026-12-06T12:18:52+00:00",
     "method": "equation-error init + multi-start soft-L1 output-error (scipy least_squares)",
     "train": {
       "E1": "3ab269b13bcf",
