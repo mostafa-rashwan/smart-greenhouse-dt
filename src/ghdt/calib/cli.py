@@ -114,20 +114,21 @@ def cmd_evaluate(clear_sky: bool | None = None) -> list[dict]:
     rows = evaluate(paths, p, q, r, clear_sky=clear_sky, keep=keep)
     note = f"Params from params.json; KF q={q:.0e}, r={r}; clear-sky lux shaping: {clear_sky}."
     write_tables(rows, TAB / "calib_metrics.md", TAB / "calib_metrics.csv", note)
-    ds5, out = keep["E5"]
+    ds5, _out, lv = keep["E5"]
     plots.plot_validation(
         ds5,
-        out["t_est"],
-        out["matured_30"],
+        lv["t_est"],
+        lv["matured_30"],
         FIG / "calib_validation_E5.png",
         "E5 validation (rule mode, unseen weather)",
     )
     plots.plot_rmse_vs_horizon(rows, FIG / "calib_rmse_vs_horizon.png")
     for row in rows:
         log.info(
-            "%s: rmse_1step %.3f, rmse_h(30 min) %.3f, open-loop %.3f",
+            "%s: rmse_1step %.3f, live rmse_h(30 min) %.3f (held actuators %.3f), open-loop %.3f",
             row["dataset"],
             row["rmse_1step"],
+            row["rmse_30min_live"],
             row["rmse_h_30min"],
             row["rmse_sim"],
         )

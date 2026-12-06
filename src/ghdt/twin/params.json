@@ -16,7 +16,14 @@
     "clear_sky": false,
     "trend_window_s": 900,
     "lux_window_s": 300,
-    "max_slope_c_per_h": 2.0
+    "max_slope_c_per_h": 2.0,
+    "policy_aware": true,
+    "rule": {
+      "fan_on": 30.0,
+      "fan_off": 27.0,
+      "heater_on": 16.0,
+      "heater_off": 19.0
+    }
   },
   "controller": {
     "fan": {

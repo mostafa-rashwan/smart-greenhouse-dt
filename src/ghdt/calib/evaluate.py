@@ -6,9 +6,12 @@ matured-forecast ledger) and reports how well the twin predicts:
   - rmse_sim: open-loop simulation from the first sample with measured inputs (no corrections at all);
   - rmse_h at 5, 10, 15, 30, 45, 60 min: matured forecasts vs what was later measured;
   - bias and max error of the 30-min forecast;
-  - a diagnostic split of the 30-min error: windows where the actuators stayed the same vs windows where
-    a controller switched them (the live forecast assumes "current actuators held", so a switch inside
-    the horizon is a forecast error that no model can avoid), and the 30-min error when the forecast is
+  - rmse_30min_live: the 30-min error of the *live* twin, obtained by replaying the telemetry through the
+    real `TwinEngine` (its forecast follows the active controller inside the horizon, T11); this is the
+    number the dashboards show and the one compared with the < 1.0 °C target;
+  - a diagnostic split of the held-actuator 30-min error: windows where the actuators stayed the same vs
+    windows where a controller switched them (a held-actuator forecast cannot foresee a switch inside the
+    horizon), and the 30-min error when the forecast is
     given the actuators that were actually applied ("known inputs", a pure model-fidelity measure).
 Telemetry only; never the simulator's truth.
 """
@@ -130,6 +133,46 @@ def open_loop_rmse(ds: Dataset, params: ModelParams) -> float:
     return float(np.sqrt(np.mean((sim - ds.temp) ** 2)))
 
 
+def live_replay(path: Path, params_path: Path | None = None) -> dict:
+    """Replay a telemetry CSV through the live `TwinEngine`; matured 30-min forecasts as published.
+
+    Returns rmse/n and, aligned with `load_dataset(path)` (rows with a temperature), the KF estimate and the
+    forecast made 30 min earlier for each sample (NaN when none matured).
+    """
+    from ghdt.twin.engine import TwinEngine
+    from ghdt.twin.model import PARAMS_PATH
+
+    eng = TwinEngine(params_path or PARAMS_PATH, validate_out=False)
+    est, matured, errs = [], [], []
+    with Path(path).open(encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+
+            def num(k: str, r: dict = r) -> float | None:
+                return float(r[k]) if r.get(k, "") != "" else None
+
+            tel = {
+                "ts": int(r["ts"]),
+                "seq": int(r["seq"]),
+                "temp": num("temp"),
+                "soil": num("soil"),
+                "lux": num("lux"),
+                "t_out": num("t_out"),
+                "mode": r["mode"],
+                "fallback": r["fallback"] == "True",
+                "act": {k: int(float(r[f"act_{k}"])) for k in ("fan", "heater", "pump", "grow")},
+            }
+            pred, _, _ = eng.on_telemetry(tel)
+            if tel["temp"] is None:
+                continue
+            fn = None if pred is None else pred["t_pred_h_for_now"]
+            est.append(math.nan if pred is None else pred["t_est"])
+            matured.append(math.nan if fn is None else fn)
+            if fn is not None:
+                errs.append(fn - tel["temp"])
+    e = np.array(errs)
+    return {"rmse": _rmse(e), "n": int(e.size), "t_est": np.array(est), "matured_30": np.array(matured)}
+
+
 def evaluate(
     paths: list[Path],
     params: ModelParams,
@@ -137,14 +180,16 @@ def evaluate(
     r: float,
     clear_sky: bool = False,
     keep: dict | None = None,
+    live: bool = True,
 ) -> list[dict]:
     """Metrics rows for each dataset path (`keep[name]` receives the pipeline output for plotting)."""
     rows = []
     for path in paths:
         ds = load_dataset(path)
         out = run_pipeline(ds, params, q, r, clear_sky=clear_sky)
+        lv = live_replay(path) if live else None
         if keep is not None:
-            keep[ds.name] = (ds, out)
+            keep[ds.name] = (ds, out, lv)
         row = {
             "dataset": ds.name,
             "samples": int(ds.ts.size),
@@ -161,6 +206,7 @@ def evaluate(
                 "rmse_30min_no_switch": out["rmse_30_steady"],
                 "rmse_30min_switch": out["rmse_30_switched"],
                 "rmse_30min_known_inputs": known_input_rmse(ds, out["t_est"], params),
+                "rmse_30min_live": lv["rmse"] if lv else math.nan,
             }
         )
         rows.append(row)
@@ -188,5 +234,11 @@ def write_tables(rows: list[dict], md_path: Path, csv_path: Path, note: str = ""
         "|" + "---|" * len(cols),
     ]
     lines += ["| " + " | ".join(fmt(r[c]) for c in cols) + " |" for r in rows]
-    lines += ["", "Target: `rmse_h_30min` < 1.0 °C on E5 and E6."]
+    lines += [
+        "",
+        "Target: 30-min forecast RMSE < 1.0 °C on E5 and E6, judged on `rmse_30min_live` (the live twin,",
+        "whose forecast follows the active controller). `rmse_h_*` hold the actuators constant over the",
+        "horizon and are kept as a diagnostic (`*_no_switch` / `*_switch` split them by whether a",
+        "controller switched).",
+    ]
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

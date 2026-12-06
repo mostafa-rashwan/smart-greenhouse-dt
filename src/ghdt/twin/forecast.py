@@ -6,12 +6,17 @@ Over the horizon we don't know the future weather, so we assume:
   - light = the mean of the last 5 min (persistence), optionally reshaped by the sun's path
     (the sun's position depends only on the clock, which the twin legitimately knows).
 Then the model is stepped exactly (ZOH) every 60 s: 31 points from now to now + 30 min.
+
+`forecast_policy` is the same, but lets a control policy change the actuators inside the horizon (the edge's
+rule hysteresis, or a copy of the twin's own controller). Holding the actuators for 30 min is wrong whenever
+a controller is active, and this was the main 30-min forecast error (T11).
 """
 
 from __future__ import annotations
 
 import math
 from collections import deque
+from collections.abc import Callable
 
 from ghdt.twin.model import ModelParams, step_zoh
 
@@ -124,3 +129,55 @@ def forecast(
         t = step_zoh(t, step_s, u_fan, u_heater, est.t_out_at(ts_mid), lux, p)
         traj.append([int(start_ms + k * step_s * 1000), t])
     return traj
+
+
+Policy = Callable[[float, dict, int], dict]  # (predicted T, current actuators, ts_ms) -> actuators
+
+
+def forecast_policy(
+    t0: float,
+    start_ms: int,
+    act: dict,
+    est: ExogenousEstimator,
+    p: ModelParams,
+    policy: Policy,
+    h_s: int = 1800,
+    step_s: int = 60,
+    grow_lux_full: float = 8000.0,
+) -> list[list[float]]:
+    """Like `forecast`, but `policy` may switch fan/heater/grow at the start of every step.
+
+    The assumed light is the natural light (measured minus the current grow lamp) plus the lamp the policy
+    chooses, so a policy that switches the grow light also changes the forecast light.
+    """
+    cur = {k: int(act.get(k, 0)) for k in ("fan", "heater", "pump", "grow")}
+    lamp_now = grow_lux_full * cur["grow"] / 100.0
+    traj = [[int(start_ms), float(t0)]]
+    t = float(t0)
+    for k in range(1, h_s // step_s + 1):
+        ts_mid = start_ms + int((k - 0.5) * step_s * 1000)
+        cur = policy(t, cur, ts_mid)
+        lux = max(0.0, est.lux_at(ts_mid) - lamp_now) + grow_lux_full * cur.get("grow", 0) / 100.0
+        t = step_zoh(t, step_s, float(cur["fan"]), float(cur["heater"]), est.t_out_at(ts_mid), lux, p)
+        traj.append([int(start_ms + k * step_s * 1000), t])
+    return traj
+
+
+def rule_policy(cfg: dict) -> Policy:
+    """The edge's rule-mode hysteresis for fan and heater (contract edge_logic.md), applied to predicted T."""
+
+    def pol(t: float, a: dict, _ts: int) -> dict:
+        a = dict(a)
+        if t > cfg["fan_on"]:
+            a["fan"] = 1
+        elif t < cfg["fan_off"]:
+            a["fan"] = 0
+        if t < cfg["heater_on"]:
+            a["heater"] = 1
+        elif t > cfg["heater_off"]:
+            a["heater"] = 0
+        if a["fan"] and a["heater"]:  # edge interlock
+            a["heater"] = 0
+        return a
+
+    return pol

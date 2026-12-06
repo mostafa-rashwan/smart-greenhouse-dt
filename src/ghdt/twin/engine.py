@@ -5,8 +5,11 @@ in offline experiments (calib E6) and in unit tests. For every telemetry sample 
   1. drops duplicates / out-of-order samples (by `seq` and `ts`);
   2. runs the Kalman filter (predict with the previous sample's inputs over the real `ts` gap, then
      correct with the measured temperature) -> `t_est`, one-step error;
-  3. updates the outdoor/light assumptions and forecasts 30 min ahead twice: with the current actuators
-     (`t_pred_h`, `traj`) and with everything off (`t_pred_h_off`, the controller's decision variable);
+  3. updates the outdoor/light assumptions and forecasts 30 min ahead twice: with everything off
+     (`t_pred_h_off`, the controller's decision variable) and the expected course (`t_pred_h`, `traj`):
+     with `forecast.policy_aware` the actuators follow the active controller inside the horizon (the
+     edge's rule hysteresis in `rule` mode or fallback, a copy of our own controller in `twin` mode),
+     otherwise (and in `manual` mode) they are held;
   4. scores forecasts issued 30 min ago against this sample (matured-forecast ledger) -> `rmse_h`;
   5. in twin mode (and not in edge fallback) asks the predictive controller what the actuators should
      be and sends a command only when that differs from what the edge reports and no command is pending;
@@ -16,6 +19,7 @@ The engine never sees the simulator's truth; it only reads telemetry and state, 
 
 from __future__ import annotations
 
+import copy
 from collections import deque
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,10 +27,10 @@ from pathlib import Path
 from ghdt.common.ids import new_id
 from ghdt.common.schemas import validate
 from ghdt.twin.controller import PredictiveController
-from ghdt.twin.forecast import ExogenousEstimator, forecast
+from ghdt.twin.forecast import ExogenousEstimator, forecast, forecast_policy, rule_policy
 from ghdt.twin.kf import ScalarKF
 from ghdt.twin.metrics import MaturedForecastLedger, RollingRMSE
-from ghdt.twin.model import PARAMS_PATH, ModelParams, load_config
+from ghdt.twin.model import PARAMS_PATH, ModelParams, load_config, step_zoh
 from ghdt.twin.whatif import Snapshot, run_whatif
 
 # Light the grow lamp adds at 100 % duty, as seen by the BH1750 (device spec, section 6.1 sensor table).
@@ -103,15 +107,11 @@ class TwinEngine:
         t_out_now = self.est.t_out_at(ts)
         self.prev_inputs = (float(act["fan"]), float(act["heater"]), t_out_now, lux)
         grow_lux = GROW_LUX_FULL * act["grow"] / 100.0
-        traj = forecast(t_est, ts, act, self.est, self.p, h_s=self.h_s, step_s=self.step_s)
         traj_off = forecast(
             t_est, ts, {}, self.est, self.p, h_s=self.h_s, step_s=self.step_s, lux_offset=-grow_lux
         )
-        f_cur, f_off = traj[-1][1], traj_off[-1][1]
-
-        # 4: matured forecast for this instant, then store the new one.
-        for_now = self.ledger.match(ts, temp)
-        self.ledger.add(ts, f_cur)
+        f_off = traj_off[-1][1]
+        twin_active = tel.get("mode") == "twin" and not tel.get("fallback")
 
         # 5: predictive control.
         cmds: list[dict] = []
@@ -120,7 +120,7 @@ class TwinEngine:
             and ts - self.pending[1] > self.cfg["controller"]["pending_timeout_s"] * 1000
         ):
             self.pending = None
-        if tel.get("mode") == "twin" and not tel.get("fallback"):
+        if twin_active:
             desired, reasons = self.ctrl.decide(
                 ts,
                 t_est,
@@ -139,6 +139,29 @@ class TwinEngine:
                 self.last_decision = decision
                 self.last_cmd_ts = ts
                 cmds.append(cmd)
+
+        # 3b: expected course over the horizon (after the controller has decided for this sample).
+        policy = self._policy(tel.get("mode"), twin_active, float(tel.get("soil") or 0.0), grow_lux)
+        if policy is None:
+            traj = forecast(t_est, ts, act, self.est, self.p, h_s=self.h_s, step_s=self.step_s)
+        else:
+            start_act = (self.ctrl.last_value or act) if twin_active else act  # controller's wish
+            traj = forecast_policy(
+                t_est,
+                ts,
+                start_act,
+                self.est,
+                self.p,
+                policy,
+                h_s=self.h_s,
+                step_s=self.step_s,
+                grow_lux_full=GROW_LUX_FULL,
+            )
+        f_cur = traj[-1][1]
+
+        # 4: matured forecast for this instant, then store the new one.
+        for_now = self.ledger.match(ts, temp)
+        self.ledger.add(ts, f_cur)
 
         # 6: forecast alarms.
         alarms = self._forecast_alarms(ts, f_cur)
@@ -169,6 +192,25 @@ class TwinEngine:
                 validate("alarm", a)
         self.last_predict = predict
         return predict, cmds, alarms
+
+    def _policy(self, mode: str | None, twin_active: bool, soil: float, grow_lux: float):  # noqa: ANN202
+        """Control policy assumed inside the forecast horizon (None = actuators held)."""
+        fc = self.cfg.get("forecast", {})
+        if not fc.get("policy_aware", False) or mode not in ("rule", "twin"):
+            return None
+        if not twin_active:  # rule mode, or twin mode in edge fallback (the edge runs its rules)
+            return rule_policy(fc["rule"])
+        ctrl = copy.deepcopy(self.ctrl)
+        est, p, h_s = self.est, self.p, self.h_s
+
+        def pol(t: float, a: dict, ts_mid: int) -> dict:
+            natural = max(0.0, est.lux_at(ts_mid) - grow_lux)
+            # all-off 30-min forecast from the predicted state, as one exact step with mid-horizon outdoor T
+            f_off = step_zoh(t, h_s, 0.0, 0.0, est.t_out_at(ts_mid + h_s * 500), natural, p)
+            want, _ = ctrl.decide(ts_mid, t, f_off, soil, natural, _hour_utc(ts_mid), a)
+            return want
+
+        return pol
 
     def _forecast_alarms(self, ts: int, f_cur: float) -> list[dict]:
         ac = self.cfg["controller"]["alarms"]
