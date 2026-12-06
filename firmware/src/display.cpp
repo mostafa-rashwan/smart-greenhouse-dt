@@ -1,4 +1,4 @@
-// display.cpp: shows what the edge sees and does, so the demo video explains itself.
+// display.cpp: shows what the edge sees and does, so the demo explains itself.
 #include "display.h"
 
 #include <Adafruit_GFX.h>

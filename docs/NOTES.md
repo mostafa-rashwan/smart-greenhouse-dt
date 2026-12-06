@@ -341,3 +341,10 @@ and any `CONTRACT-CHANGE REQUEST`.
 - Open: the 4 Wokwi screenshots; parity rows 4 to 6 are checked by hand during the demo.
 - Change: Rashwan watched the Wokwi run live and does not want the Wokwi screenshots; their TODOs were removed
   from chapters 4 and 7 and from SIL.md.
+
+## Study PDFs (2026-12-06)
+- `docs/pdf/` holds three PDFs for Rashwan: `Project_Guide_AR.pdf` (what the project is, how to run it, every Node-RED page and Grafana panel, Egyptian Arabic),
+  `Code_Explained_EN_AR.pdf` (every module, English with Arabic under it, linked to the instructor's Sections 1 to 9 and the Models.pdf exam style) and
+  `Hardware_Explained_EN_AR.pdf` (every part, pin and wire, the hardware code, power and cost).
+- Built with `python docs/pdf/guide.py|coding.py|hardware.py` (HTML printed by headless Chrome, so Arabic is shaped correctly). Images in `docs/pdf/img/`.
+- Sections 7 to 9 are MATLAB image processing and are not part of this project; the PDFs say so. Only a comment in `firmware/src/display.cpp` changed (word "video" removed).
