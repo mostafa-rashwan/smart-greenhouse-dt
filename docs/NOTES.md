@@ -181,3 +181,36 @@ and any `CONTRACT-CHANGE REQUEST`.
   -> 1 passed. Acceptance: sim (twin mode, start now) + twin + recorder 2 min at speed 1 -> recorder counts
   telemetry 25, twin/predict 25, state 5, cmd 1, sim/truth 25, bad 0; all 11 panels render data in the browser
   (alarms checked with one injected alarm, then deleted). `t_pred_h_for_now`/`rmse_h` appear only after 30 min.
+
+## T09: Node-RED Dashboard 2 (2026-12-06)
+- Decisions:
+  - Property names were taken from the installed `@flowfuse/node-red-dashboard` 1.38.0 node definitions
+    (`nodes/**/*.html` defaults inside the container), not from memory.
+  - Topics: Node-RED substitutes env vars only when a property is exactly `${VAR}` (runtime `flows/util.js`), so
+    `course/${TEAM_ID}/...` inside a topic would not work. The tab defines JSONata env vars
+    (`T_CMD = "course/" & $env("TEAM_ID") & "/greenhouse/cmd"`, ...) and MQTT nodes use `${T_CMD}`.
+    The broker is `${MQTT_HOST}:${MQTT_PORT}` from compose; `--host localhost` writes a fixed host (port 1883).
+  - Ids: first 16 hex of sha1 of a readable key, so `flows.json` is deterministic (the unit test rebuilds and compares).
+  - Live charts use the message arrival time (wall clock) and keep 30 min (60 min for measured vs twin), so they
+    work whatever `SIM_START`/speed is; the forecast and what-if charts use the payload ms timestamps and are
+    replaced on each message (no pruning).
+  - Control widgets have `passthru: false`; `state` sets them without re-sending. Commands use the latest telemetry
+    `ts` (sim time) or `Date.now()` before any telemetry; ids `dash-xxxxxx`, what-if ids `wi-xxxxxx`.
+  - Alarms: function keeps the last 50 in flow context (newest first) -> `ui-table` (replace); `crit` -> red toast.
+  - JS of function nodes is tested by running it in Node.js (host `node` v24; tests skip if missing) with small
+    stand-ins for `flow`/`env`; every produced cmd / what-if request is schema-validated.
+  - `test_nodered_int.py` publishes fake telemetry/state (dev `gh-int-test`) and checks no `src:"dashboard"` cmd
+    appears; it then deletes those points from InfluxDB (the recorder may store them). Widget clicks: manual
+    checklist in `nodered/README.md`.
+- Verify: `python nodered/build_flows.py` (79 nodes) && `pytest tests/unit/test_flows.py -q` -> 8 passed &&
+  `docker compose restart nodered` && `GHDT_INT=1 pytest tests/integration/test_nodered_int.py -q` -> 2 passed.
+- Acceptance (in-app browser, sim twin mode at speed 1 + twin + recorder): Live gauges/charts update; Control: fan
+  switch -> `dash-5475a4 accepted`, mode -> manual, fan off; mode dropdown -> twin, and after the 120-s dwell the
+  twin re-sent fan ON (`tw-bde879`); Twin page shows both curves, numbers and "fan: T_off(+30m)=30.0 > 29.0";
+  What-if fan ON -> 27.88 °C vs 30.25 °C baseline, answered immediately.
+
+## Gate G1 (end of Day 1) check (2026-12-06)
+- `make test` green (unit + contract; integration tests pass separately with GHDT_INT=1 and `make up`).
+- Mode A live loop visible in Node-RED (all 5 pages) and Grafana (11 panels) with sim + twin + recorder.
+- `params.json` calibrated (T06). E5 `rmse_h(30 min)` = 1.07 °C reported (target < 1.0 missed; cause documented
+  under T06: controller switching inside the horizon; 0.49 °C when the actuators do not switch). E6 = 1.57 °C.
