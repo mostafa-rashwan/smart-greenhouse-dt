@@ -284,3 +284,19 @@ and any `CONTRACT-CHANGE REQUEST`.
   `noqa: E501` for long markdown strings).
 - Verify: `python report/schematic/schematic.py && ls report/figures report/tables` -> schematic.svg/png,
   architecture/dataflow/firmware_flowchart/sequence_cmd .svg/.png, bom/wiring/power_budget/topics .md all present.
+
+## T14: Report draft, slides outline, video script, defence Q&A (2026-12-06)
+- Chapters `report/chapters/00_abstract.md` to `08_conclusion.md` + `appendices.md` (IEEE reference list and
+  appendices A to F). Every number carries an HTML comment naming its `report/tables/*.md` source; the only
+  number not from a table is the test count (160 collected, 8 integration), taken from `pytest --collect-only`.
+- References: 20 candidates (2019+, plus Mosquitto 2017 as a tool citation) found by web search on 2026-12-06,
+  all marked **UNVERIFIED**. Titles/authors that the search did not confirm are written as "[title to verify]" or
+  "[authors to complete]" instead of guessed.
+- Honest reporting: E6 live RMSE 1.227 °C is stated as a missed target with its cause; W3 shows no automatic
+  fault alarm. The section-4 limitations paragraph is in chapter 7.
+- AI-use declaration drafted in chapter 6.1 (to adapt to the course policy).
+- Remaining `[[TODO]]` (12) are human items only: Wokwi run and latency (T12), dashboard and Wokwi screenshots,
+  instructor confirmation, course AI policy, video link, contribution table. No TODO hides a missing number
+  from our own runs except the T12 Wokwi latency.
+- Verify: `grep -c "UNVERIFIED" report/references_candidates.md` -> 26; `grep -rn "TODO" report/chapters | wc -l`
+  -> 12 (all human/T12 items listed above).
