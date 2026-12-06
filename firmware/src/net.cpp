@@ -83,8 +83,7 @@ void netLoop() {
     static uint32_t lastWifiLog = 0;
     if (millis() - lastWifiLog > 5000) {  // visible progress while Wokwi-GUEST associates
       lastWifiLog = millis();
-      Serial.printf("WiFi connecting to %s ... status %d
-", WIFI_SSID, (int)WiFi.status());
+      Serial.printf("WiFi connecting to %s ... status %d\n", WIFI_SSID, (int)WiFi.status());
     }
     return;
   }
