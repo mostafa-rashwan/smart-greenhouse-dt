@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "ts": 1765015200000,
+  "src": "edge",
+  "code": "OVERHEAT",
+  "severity": "crit",
+  "value": 35.2,
+  "msg": "T >= 35.0, heater cut off"
+}

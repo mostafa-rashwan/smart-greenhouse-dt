@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/whatif_res.schema.json",
+  "title": "whatif_res",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "type": "string"
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "h_s": {
+      "type": "integer"
+    },
+    "traj": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "baseline_traj": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "t_end": {
+      "type": "number"
+    },
+    "baseline_t_end": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "v",
+    "id",
+    "ts",
+    "h_s",
+    "traj",
+    "baseline_traj",
+    "t_end",
+    "baseline_t_end"
+  ],
+  "additionalProperties": true
+}

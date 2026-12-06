@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/alarm.schema.json",
+  "title": "alarm",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "src": {
+      "enum": [
+        "edge",
+        "twin"
+      ]
+    },
+    "code": {
+      "enum": [
+        "OVERHEAT",
+        "UNDERTEMP",
+        "SOIL_DRY",
+        "SENSOR_FAIL",
+        "TWIN_OFFLINE",
+        "FORECAST_OVERHEAT",
+        "FORECAST_FROST",
+        "DEVICE_OFFLINE"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "info",
+        "warn",
+        "crit"
+      ]
+    },
+    "value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "msg": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "v",
+    "ts",
+    "src",
+    "code",
+    "severity",
+    "msg"
+  ],
+  "additionalProperties": true
+}

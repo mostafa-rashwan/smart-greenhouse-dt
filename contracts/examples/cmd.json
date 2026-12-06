@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "dash-8f3a2c",
+  "src": "dashboard",
+  "ts": 1765015203000,
+  "mode": "manual",
+  "set": {
+    "fan": 1,
+    "grow": 60
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "dev": "gh-edge-01",
+  "ts": 1765015203100,
+  "act": {
+    "fan": 1,
+    "heater": 0,
+    "pump": 0,
+    "grow": 60
+  },
+  "mode": "manual",
+  "fallback": false,
+  "last_cmd": {
+    "id": "dash-8f3a2c",
+    "accepted": true,
+    "reason": null
+  },
+  "safety": []
+}

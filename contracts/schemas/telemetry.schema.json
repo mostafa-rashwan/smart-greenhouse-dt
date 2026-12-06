@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/telemetry.schema.json",
+  "title": "telemetry",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "dev": {
+      "type": "string"
+    },
+    "src": {
+      "enum": [
+        "pysim",
+        "wokwi",
+        "hw"
+      ]
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "temp": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -40,
+      "maximum": 80
+    },
+    "hum": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "soil": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "soil_raw": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4095
+    },
+    "lux": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "t_out": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -40,
+      "maximum": 80
+    },
+    "h_out": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "act": {
+      "type": "object",
+      "properties": {
+        "fan": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "heater": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "pump": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "grow": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "fan",
+        "heater",
+        "pump",
+        "grow"
+      ],
+      "additionalProperties": false
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "rule",
+        "twin"
+      ]
+    },
+    "fallback": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "v",
+    "dev",
+    "src",
+    "seq",
+    "ts",
+    "temp",
+    "hum",
+    "soil",
+    "soil_raw",
+    "lux",
+    "t_out",
+    "h_out",
+    "act",
+    "mode",
+    "fallback"
+  ],
+  "additionalProperties": false
+}

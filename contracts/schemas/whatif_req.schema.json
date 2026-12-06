@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/whatif_req.schema.json",
+  "title": "whatif_req",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "h_s": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 21600
+    },
+    "act": {
+      "type": "object",
+      "properties": {
+        "fan": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "heater": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "pump": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "grow": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "t_out": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -40,
+      "maximum": 80
+    },
+    "lux": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "required": [
+    "v",
+    "id",
+    "h_s",
+    "act"
+  ],
+  "additionalProperties": true
+}

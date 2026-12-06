@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "dev": "gh-edge-01",
+  "src": "pysim",
+  "seq": 1234,
+  "ts": 1765015200000,
+  "temp": 27.4,
+  "hum": 61.2,
+  "soil": 42.3,
+  "soil_raw": 2238,
+  "lux": 5400,
+  "t_out": 24.1,
+  "h_out": 55.0,
+  "act": {
+    "fan": 0,
+    "heater": 0,
+    "pump": 0,
+    "grow": 40
+  },
+  "mode": "twin",
+  "fallback": false
+}

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/state.schema.json",
+  "title": "state",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "dev": {
+      "type": "string"
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "act": {
+      "type": "object",
+      "properties": {
+        "fan": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "heater": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "pump": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "grow": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "fan",
+        "heater",
+        "pump",
+        "grow"
+      ],
+      "additionalProperties": false
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "rule",
+        "twin"
+      ]
+    },
+    "fallback": {
+      "type": "boolean"
+    },
+    "last_cmd": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "accepted",
+        "reason"
+      ]
+    },
+    "safety": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "HEATER_CUTOFF",
+          "FAN_FORCED",
+          "PUMP_LOCKOUT",
+          "SENSOR_FAIL_SAFE",
+          "INTERLOCK"
+        ]
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "v",
+    "dev",
+    "ts",
+    "act",
+    "mode",
+    "fallback",
+    "last_cmd",
+    "safety"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/sim_truth.schema.json",
+  "title": "sim_truth",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "T_a": {
+      "type": "number"
+    },
+    "T_m": {
+      "type": "number"
+    },
+    "rh": {
+      "type": "number"
+    },
+    "soil": {
+      "type": "number"
+    },
+    "S": {
+      "type": "number"
+    },
+    "T_out": {
+      "type": "number"
+    },
+    "heater_h": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "v",
+    "ts",
+    "T_a",
+    "T_m",
+    "rh",
+    "soil",
+    "S",
+    "T_out"
+  ],
+  "additionalProperties": true
+}

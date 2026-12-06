@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "id": "wi-01",
+  "h_s": 1800,
+  "act": {
+    "fan": 1,
+    "heater": 0,
+    "grow": 0
+  },
+  "t_out": null,
+  "lux": null
+}

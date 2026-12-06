@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/predict.schema.json",
+  "title": "predict",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "t_meas": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "t_est": {
+      "type": "number"
+    },
+    "t_pred_1step": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "h_s": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "t_pred_h": {
+      "type": "number"
+    },
+    "t_pred_h_off": {
+      "type": "number"
+    },
+    "t_pred_h_for_now": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "rmse_1step": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "rmse_h": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "n_h": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "traj": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "params": {
+      "type": "object",
+      "properties": {
+        "tau": {
+          "type": "number"
+        },
+        "c_f": {
+          "type": "number"
+        },
+        "k_h": {
+          "type": "number"
+        },
+        "g_l": {
+          "type": "number"
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tau",
+        "c_f",
+        "k_h",
+        "g_l",
+        "b"
+      ]
+    },
+    "decision": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "v",
+    "ts",
+    "seq",
+    "t_meas",
+    "t_est",
+    "t_pred_1step",
+    "h_s",
+    "t_pred_h",
+    "t_pred_h_off",
+    "t_pred_h_for_now",
+    "rmse_1step",
+    "rmse_h",
+    "n_h",
+    "traj",
+    "params",
+    "decision"
+  ],
+  "additionalProperties": true
+}

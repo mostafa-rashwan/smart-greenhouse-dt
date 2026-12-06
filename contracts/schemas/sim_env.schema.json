@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/sim_env.schema.json",
+  "title": "sim_env",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "temp": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -40,
+      "maximum": 80
+    },
+    "hum": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "soil_raw": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4095
+    },
+    "lux": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "t_out": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -40,
+      "maximum": 80
+    },
+    "h_out": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "v",
+    "ts",
+    "temp",
+    "hum",
+    "soil_raw",
+    "lux",
+    "t_out",
+    "h_out"
+  ],
+  "additionalProperties": true
+}

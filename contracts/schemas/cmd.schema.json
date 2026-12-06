@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ghdt/cmd.schema.json",
+  "title": "cmd",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "src": {
+      "enum": [
+        "twin",
+        "dashboard",
+        "cli"
+      ]
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "rule",
+        "twin"
+      ]
+    },
+    "set": {
+      "type": "object",
+      "properties": {
+        "fan": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "heater": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "pump": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "grow": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "v",
+    "id",
+    "src",
+    "ts"
+  ],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "mode"
+      ]
+    },
+    {
+      "required": [
+        "set"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghdt"
+version = "1.0.0"
+description = "Smart Greenhouse Digital Twin (simulated plant, virtual ESP32 edge, MQTT twin)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "paho-mqtt==2.2.0",
+    "numpy>=2.2",
+    "scipy>=1.15",
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+    "jsonschema>=4.23",
+    "pyyaml>=6",
+    "influxdb-client==1.50.0",
+    "schemdraw>=0.23",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff", "platformio==6.2.0"]
+
+[project.scripts]
+ghdt-sim = "ghdt.edge.node:main"
+ghdt-twin = "ghdt.twin.service:main"
+ghdt-recorder = "ghdt.recorder.service:main"
+ghdt-calibrate = "ghdt.calib.cli:main"
+ghdt-experiments = "ghdt.experiments.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"ghdt.plant" = ["*.yaml"]
+"ghdt.twin" = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
