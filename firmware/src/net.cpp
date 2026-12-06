@@ -80,6 +80,12 @@ static void tryMqtt() {
 void netLoop() {
   if (WiFi.status() != WL_CONNECTED) {
     wifiAnnounced = false;
+    static uint32_t lastWifiLog = 0;
+    if (millis() - lastWifiLog > 5000) {  // visible progress while Wokwi-GUEST associates
+      lastWifiLog = millis();
+      Serial.printf("WiFi connecting to %s ... status %d
+", WIFI_SSID, (int)WiFi.status());
+    }
     return;
   }
   if (!wifiAnnounced) {
