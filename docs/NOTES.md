@@ -49,3 +49,18 @@ and any `CONTRACT-CHANGE REQUEST`.
   Live: `ghdt-sim --speed 20 --duration-s 60` → 240 telemetry published, 240 received and schema-valid; a dashboard
   cmd `{"set":{"fan":1}}` gave the next state `fan=1, mode=manual, last_cmd.accepted=true`.
 - Open issues: none.
+
+## T03: Twin core: model, Kalman filter, forecast, metrics (2026-12-06)
+- Decisions:
+  - `ScalarKF` initialises from the first non-null measurement (x = z, P = R); before that `predict` returns None.
+  - `ExogenousEstimator` trend = least-squares slope over the last 15 min (clipped ±2 °C/h); light = 5-min mean;
+    `clear_sky=True` rescales that mean by a sun-path shape computed from the UTC clock (own formula, no plant import).
+  - `forecast()` evaluates T_out/lux at each step's midpoint and takes `lux_offset` so T07 can remove the grow-light
+    lux in the "all off" forecast. Returns 31 points `[ts, T]` including t0.
+  - `MaturedForecastLedger.match` picks the closest target within ±5 s, consumes it and any older ones, drops stale
+    targets, and still returns the matured value when the measurement is null (no error recorded then).
+  - `params.json` also holds `step_s`, `forecast` options, controller `alarms` and `pending_timeout_s` for T07.
+  - Note for the report: with P large, `P⁻ = φ²P + qΔ` can shrink between samples; that is the spec's formula.
+- Verify: `pytest tests/unit -k twin -q` → 17 passed; `pytest tests/contract/test_isolation.py -q` → 1 passed.
+  KF on synthetic data (σ = 0.15) gives RMSE(est, truth) < 0.15.
+- Open issues: none.
