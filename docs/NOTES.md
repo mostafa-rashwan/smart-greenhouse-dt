@@ -316,3 +316,13 @@ and any `CONTRACT-CHANGE REQUEST`.
 - Verify: `make release-check` -> lint clean, unit+contract green, 4 containers healthy, integration 8 passed,
   E5 live 0.785 / E6 live 1.227 °C, 2-h control run in 1.9 s, 10 pins + 21 thresholds match, firmware
   `[SUCCESS]` (RAM 16.4 %, Flash 80.1 %), `RELEASE CHECK OK`. Fresh-clone check not run (same machine).
+
+## T12: Wokwi software-in-the-loop (prepared, human run pending) (2026-12-06)
+- Agent part done: `scripts/wokwi_sil.sh` (TEAM_ID check, make up, bridge-on, bundle with `--source plant`,
+  sim `--edge external --speed 1` + twin + recorder, instructions, bridge-off on Ctrl-C),
+  `tests/integration/test_wokwi_sil.py` (skipped unless GHDT_INT=1 GHDT_WOKWI=1: cadence 5 s +- 1 s, firmware
+  temp vs `sim/truth.T_a` within 1 °C, fan cmd -> state + plant slope change, L2 latency x10 via HiveMQ ->
+  `report/tables/latency_wokwi.md`, then back to rule mode), `firmware/SIL.md` (steps, screenshots, parity table).
+- Choice: the test matches telemetry to truth by sim `ts` (exact, else nearest within 2.5 s), because the
+  firmware stamps telemetry with the `sim/env` ts it read.
+- Not yet verified: needs the human Wokwi run. Open: screenshots `report/figures/wokwi_*.png`, parity table.
