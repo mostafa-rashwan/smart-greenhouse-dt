@@ -160,7 +160,8 @@ def test_twin_ledger_drops_stale() -> None:
 
 def test_twin_params_json_defaults() -> None:
     cfg = load_config()
-    assert load_params() == ModelParams(600.0, 2.0, 0.01, 1e-4, 0.0)
-    assert cfg["kf"] == {"q": 1e-4, "r": 0.09}
+    p = load_params()  # defaults until T06 calibrates them; then the fitted values
+    assert p.tau > 0 and p.c_f >= 0 and p.k_h >= 0
+    assert set(cfg["kf"]) == {"q", "r"} and cfg["kf"]["r"] == 0.09
     assert cfg["horizon_s"] == 1800
     assert cfg["controller"]["fan"]["on_f"] == 29.0

@@ -84,3 +84,28 @@ and any `CONTRACT-CHANGE REQUEST`.
   influxdb, grafana, nodered all `healthy`. Python app image builds and `ghdt-sim` runs inside it.
 - Open issues: Node-RED `flows.json` is a single-file bind mount; if deploying from the editor fails with EBUSY on
   Windows, T09 should regenerate flows with `build_flows.py` instead of editing in the UI.
+
+## T06: Calibration pipeline and validation (2026-12-06)
+- Decisions:
+  - E1..E4 actuators are applied through `EdgeLogic` commands (manual mode) so edge safety acts as on the device;
+    E5 uses `EdgeLogic` rule mode. Training CSVs in `data/calib/`, validation (E5, E6) in `data/validation/`.
+    Start times: E1 06-15 00:00, E2 06-16 20:00, E3 06-17 10:00, E4 06-18 06:00, E5 06-20 00:00, E6 06-22 00:00 (UTC).
+  - Output-error fit on a 30-s grid (exact ZOH, so no discretisation error), 5 starts (EE guess, 6.2 defaults,
+    3 seeded random), soft-L1 with f_scale 0.5. Initial state of each run = mean of its first 3 measurements.
+  - Tried and rejected (worse on E5): equal weighting per experiment (1.09 °C), fitting E2..E4 only (1.80 °C),
+    segmented 30/60-min multiple-shooting fits (1.57 / 1.22 °C). Kept the plain global output-error fit.
+  - KF q tuned on E4 → 1e-6 (grid edge; E4's random actuator switching makes larger q no better).
+  - Perf: cached the trend slope / lux mean in `twin/forecast.py` (results unchanged); full `ghdt-calibrate all` ≈ 16 s.
+- Results: τ = 5061 s, c_f = 2.82, k_h = 0.00213 °C/s, g_l = 6.2e-5, b = 1.0e-4. Steady heater gain k_h·τ = 10.76 °C
+  (truth 10.8) and c_f 2.82 (truth 3.0) are recovered well; τ is long because one node must also represent the
+  slow thermal mass (see `report/tables/param_recovery.md`).
+- **E5 target missed by 0.07 °C: `rmse_h(30 min)` = 1.07 °C.** Allowed remedies tried: clear-sky lux shaping
+  (1.09, worse), q retune (1e-5..1e-3: 1.08..1.14, worse). Diagnosis (now in the metrics table): when fan/heater
+  stay unchanged over the 30-min horizon the error is 0.49 °C; in the 25 % of windows where the rule controller
+  switched an actuator it is 1.96 °C, because the live forecast assumes "current actuators held". Given the
+  actuators that were really applied, the same model forecasts 30 min ahead with 0.49 °C ("known inputs"), well
+  under target. So the model is accurate; the miss is the forecast's input assumption under bang-bang rule control.
+  E6 (twin mode) is generated/evaluated once T07 exists.
+- Verify: `ghdt-calibrate all && pytest tests/unit -k "calib or recovery" -q && cat report/tables/calib_metrics.md`
+  → runs in 16 s; 4 passed; metrics above. Full suite 108 passed.
+- Open issues: E6 pending T07.

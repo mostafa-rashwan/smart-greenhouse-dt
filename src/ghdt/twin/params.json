@@ -1,16 +1,99 @@
 {
-  "params": {"tau": 600.0, "c_f": 2.0, "k_h": 0.01, "g_l": 0.0001, "b": 0.0},
-  "kf": {"q": 0.0001, "r": 0.09},
+  "params": {
+    "tau": 5061.08,
+    "c_f": 2.81579,
+    "k_h": 0.00212526,
+    "g_l": 6.19927e-05,
+    "b": 0.00010497
+  },
+  "kf": {
+    "q": 1e-06,
+    "r": 0.09
+  },
   "horizon_s": 1800,
   "step_s": 60,
-  "forecast": {"clear_sky": false, "trend_window_s": 900, "lux_window_s": 300, "max_slope_c_per_h": 2.0},
+  "forecast": {
+    "clear_sky": false,
+    "trend_window_s": 900,
+    "lux_window_s": 300,
+    "max_slope_c_per_h": 2.0
+  },
   "controller": {
-    "fan": {"on_f": 29.0, "on_t": 30.0, "off_f": 27.0, "off_t": 28.5, "dwell_s": 120},
-    "heater": {"on_f": 17.0, "on_t": 16.0, "off_f": 19.5, "off_t": 18.0, "dwell_s": 120},
-    "pump": {"on_soil": 35.0, "latch_until_soil": 45.0, "pulse_s": 10, "min_gap_s": 120},
-    "grow": {"start_h": 6, "end_h": 20, "on_lux": 5000, "off_lux": 9000, "duty": 80, "dwell_s": 300},
-    "alarms": {"forecast_overheat_c": 32.0, "forecast_frost_c": 10.0, "rate_limit_s": 600,
-               "device_offline_s": 30},
+    "fan": {
+      "on_f": 29.0,
+      "on_t": 30.0,
+      "off_f": 27.0,
+      "off_t": 28.5,
+      "dwell_s": 120
+    },
+    "heater": {
+      "on_f": 17.0,
+      "on_t": 16.0,
+      "off_f": 19.5,
+      "off_t": 18.0,
+      "dwell_s": 120
+    },
+    "pump": {
+      "on_soil": 35.0,
+      "latch_until_soil": 45.0,
+      "pulse_s": 10,
+      "min_gap_s": 120
+    },
+    "grow": {
+      "start_h": 6,
+      "end_h": 20,
+      "on_lux": 5000,
+      "off_lux": 9000,
+      "duty": 80,
+      "dwell_s": 300
+    },
+    "alarms": {
+      "forecast_overheat_c": 32.0,
+      "forecast_frost_c": 10.0,
+      "rate_limit_s": 600,
+      "device_offline_s": 30
+    },
     "pending_timeout_s": 15
+  },
+  "fit_info": {
+    "date": "2026-12-06T12:08:00+00:00",
+    "method": "equation-error init + multi-start soft-L1 output-error (scipy least_squares)",
+    "train": {
+      "E1": "3ab269b13bcf",
+      "E2": "8816344e379d",
+      "E3": "0380dd0a4429",
+      "E4": "04bc086ee969"
+    },
+    "se": {
+      "tau": 47.0,
+      "c_f": 0.0577,
+      "k_h": 5.98e-05,
+      "g_l": 4.95e-07,
+      "b": 8.6e-06
+    },
+    "train_rmse_open_loop": {
+      "E1": 0.3323,
+      "E2": 1.1991,
+      "E3": 1.3923,
+      "E4": 1.8353
+    },
+    "q_grid_rmse_h": {
+      "1e-06": 3.9115,
+      "3e-06": 4.0235,
+      "1e-05": 4.1461,
+      "3e-05": 4.2451,
+      "1e-04": 4.3088,
+      "3e-04": 4.3459,
+      "1e-03": 4.3667,
+      "3e-03": 4.3782,
+      "1e-02": 4.3843
+    },
+    "init": {
+      "tau": 2211.0,
+      "c_f": 2.302,
+      "k_h": 0.00614,
+      "g_l": 0.0001202,
+      "b": 0.0002423
+    }
   }
 }

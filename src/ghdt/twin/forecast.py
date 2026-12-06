@@ -36,10 +36,12 @@ class ExogenousEstimator:
         self._t_out: deque[tuple[int, float]] = deque()
         self._lux: deque[tuple[int, float]] = deque()
         self.last_ts: int | None = None
+        self._cache: dict[str, float] = {}  # slope / lux mean, recomputed only after an update
 
     def update(self, ts_ms: int, t_out: float | None, lux: float | None) -> None:
         """Add one telemetry sample (None values are skipped)."""
         self.last_ts = int(ts_ms)
+        self._cache.clear()
         if t_out is not None:
             self._t_out.append((int(ts_ms), float(t_out)))
         if lux is not None:
@@ -56,6 +58,11 @@ class ExogenousEstimator:
 
     def slope(self) -> float:
         """Least-squares T_out trend in °C/s over the window, clipped to ±2 °C/h."""
+        if "slope" not in self._cache:
+            self._cache["slope"] = self._slope()
+        return self._cache["slope"]
+
+    def _slope(self) -> float:
         if len(self._t_out) < 2:
             return 0.0
         n = len(self._t_out)
@@ -77,9 +84,9 @@ class ExogenousEstimator:
 
     def lux_mean(self) -> float:
         """Mean light over the last 5 min (0 if unknown)."""
-        if not self._lux:
-            return 0.0
-        return sum(v for _, v in self._lux) / len(self._lux)
+        if "lux" not in self._cache:
+            self._cache["lux"] = sum(v for _, v in self._lux) / len(self._lux) if self._lux else 0.0
+        return self._cache["lux"]
 
     def lux_at(self, ts_ms: int) -> float:
         """Assumed light at a future time (persistence, or sun-path scaling when enabled)."""

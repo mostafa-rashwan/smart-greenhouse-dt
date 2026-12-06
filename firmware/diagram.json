@@ -1,0 +1,399 @@
+{
+  "version": 1,
+  "author": "ghdt",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht_in",
+      "top": -120,
+      "left": -140,
+      "attrs": {
+        "temperature": "24",
+        "humidity": "60"
+      }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht_out",
+      "top": -120,
+      "left": -60,
+      "attrs": {
+        "temperature": "20",
+        "humidity": "55"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "soil",
+      "top": 160,
+      "left": -180,
+      "attrs": {
+        "value": "2100"
+      }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr",
+      "top": 250,
+      "left": -200,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_fan",
+      "top": -40,
+      "left": 220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_pump",
+      "top": 40,
+      "left": 220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_heater",
+      "top": 120,
+      "left": 220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_fan",
+      "top": -60,
+      "left": 380,
+      "attrs": {
+        "color": "blue",
+        "label": "FAN"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_pump",
+      "top": 20,
+      "left": 380,
+      "attrs": {
+        "color": "cyan",
+        "label": "PUMP"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_heater",
+      "top": 100,
+      "left": 380,
+      "attrs": {
+        "color": "red",
+        "label": "HEATER"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_fan",
+      "top": -30,
+      "left": 430,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_pump",
+      "top": 50,
+      "left": 430,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_heater",
+      "top": 130,
+      "left": 430,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_grow",
+      "top": 200,
+      "left": 220,
+      "attrs": {
+        "color": "white",
+        "label": "GROW"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_grow",
+      "top": 240,
+      "left": 160,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "top": -130,
+      "left": 120,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "dht_in:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "dht_in:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "dht_in:SDA",
+      "esp:D4",
+      "green",
+      []
+    ],
+    [
+      "dht_out:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "dht_out:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "dht_out:SDA",
+      "esp:D13",
+      "green",
+      []
+    ],
+    [
+      "soil:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "soil:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "soil:SIG",
+      "esp:D34",
+      "orange",
+      []
+    ],
+    [
+      "ldr:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "ldr:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "ldr:AO",
+      "esp:D35",
+      "orange",
+      []
+    ],
+    [
+      "relay_fan:VCC",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "relay_fan:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "relay_fan:IN",
+      "esp:D26",
+      "violet",
+      []
+    ],
+    [
+      "relay_fan:COM",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "relay_fan:NO",
+      "r_fan:1",
+      "green",
+      []
+    ],
+    [
+      "r_fan:2",
+      "led_fan:A",
+      "green",
+      []
+    ],
+    [
+      "led_fan:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "relay_pump:VCC",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "relay_pump:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "relay_pump:IN",
+      "esp:D27",
+      "violet",
+      []
+    ],
+    [
+      "relay_pump:COM",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "relay_pump:NO",
+      "r_pump:1",
+      "green",
+      []
+    ],
+    [
+      "r_pump:2",
+      "led_pump:A",
+      "green",
+      []
+    ],
+    [
+      "led_pump:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "relay_heater:VCC",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "relay_heater:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "relay_heater:IN",
+      "esp:D25",
+      "violet",
+      []
+    ],
+    [
+      "relay_heater:COM",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "relay_heater:NO",
+      "r_heater:1",
+      "green",
+      []
+    ],
+    [
+      "r_heater:2",
+      "led_heater:A",
+      "green",
+      []
+    ],
+    [
+      "led_heater:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:D32",
+      "r_grow:1",
+      "yellow",
+      []
+    ],
+    [
+      "r_grow:2",
+      "led_grow:A",
+      "yellow",
+      []
+    ],
+    [
+      "led_grow:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "oled:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "oled:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "oled:SDA",
+      "esp:D21",
+      "blue",
+      []
+    ],
+    [
+      "oled:SCL",
+      "esp:D22",
+      "purple",
+      []
+    ]
+  ],
+  "dependencies": {}
+}
