@@ -155,3 +155,29 @@ and any `CONTRACT-CHANGE REQUEST`.
   21 thresholds match; `pack_wokwi.py` -> 14 files, TEAM_ID=gh-ae4532. `wokwi-cli` not run (no WOKWI_CLI_TOKEN).
 - Open (human): the 5-min manual Wokwi run with MQTT Explorer on broker.hivemq.com, and the DHT22 > 30 °C
   fan-LED check in rule mode.
+
+## T08: Recorder (MQTT -> InfluxDB + CSV) and Grafana dashboard (2026-12-06)
+- Decisions:
+  - `influx.py`: continuous values always written as float (a field must never change type), actuators,
+    `soil_raw` and booleans (`fallback`, `accepted`) as integers 0/1; nulls skipped; time = `ts`, ms precision.
+    `team` tag only on `twin` (contract 5.7); `state` with `last_cmd: null` writes no `accepted`.
+  - Routed to Influx: telemetry, twin/predict, cmd, state, alarm, sim/truth. Everything under `P/#` (also status,
+    twin/status, what-if) goes to CSV: `data/runs/<UTC start>/<suffix with / -> _>.csv`, one-level flatten for
+    `act`, `last_cmd`, `params`; lists (`traj`) and `decision` as JSON text.
+  - Batching write API (flush 1 s). Bad payloads (non-JSON, not an object, no integer ts) are logged and counted
+    under `bad`. Extra flags: `--no-csv`, `--duration-s`, `--log-level`.
+  - Dashboard uid `greenhouse-dt` (the T05 placeholder used `greenhouse`): 11 panels (panel 2 = RMSE stat +
+    RMSE time series with a red 1.0 threshold line). `team` = query variable from the `twin` tag values; only twin
+    panels filter on it (telemetry has no team tag). Grow is shown as ON when > 0. Mode comes from the telemetry tag.
+  - Local Grafana kept the old placeholder (same internal id) after the uid change and returned 500
+    ("more than one provisioned dashboard"); fixed by recreating the local `ghdt_grafana-data` volume (provisioned
+    state only). Anyone who ran T05 before should do the same once: `docker compose rm -sf grafana &&
+    docker volume rm ghdt_grafana-data && make up`.
+  - The integration test uses a random team id and deletes its points afterwards so they never reach the dashboard.
+- Note for T10: sim time starts at `SIM_START` (June 2026), so with the default "last 1 h" range Grafana is empty
+  unless the sim starts near the current time. For the T08 acceptance I ran `ghdt-sim --start <now UTC>`.
+  Suggest T10 adds `--start now` (T02 owns `node.py`).
+- Verify: `pytest tests/unit/test_recorder.py -q` -> 16 passed; `GHDT_INT=1 pytest tests/integration/test_recorder_int.py -q`
+  -> 1 passed. Acceptance: sim (twin mode, start now) + twin + recorder 2 min at speed 1 -> recorder counts
+  telemetry 25, twin/predict 25, state 5, cmd 1, sim/truth 25, bad 0; all 11 panels render data in the browser
+  (alarms checked with one injected alarm, then deleted). `t_pred_h_for_now`/`rmse_h` appear only after 30 min.
