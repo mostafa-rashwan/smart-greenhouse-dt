@@ -6,7 +6,8 @@ Why: produces every experiment figure and table of the report from one command, 
   whatif  -> report/figures/exp_whatif_W1.png, W2, W3 and report/tables/exp_whatif.md
   e6      -> data/validation/E6.csv (twin mode, seed 306) evaluated with ghdt.calib.evaluate
              -> report/tables/exp_e6.md
-Raw runs are saved under data/experiments/ (CSV) for later plotting.
+Raw runs are saved under data/experiments/ (CSV) for later plotting. `--hours` shortens the control runs and
+`--out DIR` redirects every output (the release check uses both so the report's results stay untouched).
 """
 
 from __future__ import annotations
@@ -49,12 +50,12 @@ def _fmt_time(ax: plt.Axes, fmt: str = "%d %H:%M") -> None:
 
 
 # --------------------------------------------------------------------------- control comparison
-def cmd_control() -> list[dict]:
-    """X1 to X3: 48 h each, same weather."""
+def cmd_control(hours: float = scenarios.CONTROL_HOURS) -> list[dict]:
+    """X1 to X3: `hours` each (48 for the report), same weather."""
     runs = {}
     for key, (mode, label) in scenarios.CONTROL.items():
         t0 = time.time()
-        df = run(mode, scenarios.SEED, scenarios.CONTROL_HOURS, start=scenarios.START)
+        df = run(mode, scenarios.SEED, hours, start=scenarios.START)
         log.info("%s (%s) done in %.1f s", key, label, time.time() - t0)
         DATA.mkdir(parents=True, exist_ok=True)
         df.drop(columns=["time"]).to_csv(DATA / f"{key}.csv", index=False)
@@ -62,7 +63,7 @@ def cmd_control() -> list[dict]:
     rows = [kpis.compute(df, f"{k} {scenarios.CONTROL[k][1]}") for k, df in runs.items()]
     TAB.mkdir(parents=True, exist_ok=True)
     note = (
-        f"Seed {scenarios.SEED}, {scenarios.CONTROL_HOURS} h from {scenarios.START}, comfort band "
+        f"Seed {scenarios.SEED}, {hours:g} h from {scenarios.START}, comfort band "
         f"[{kpis.BAND[0]:g}, {kpis.BAND[1]:g}] °C on the true air temperature. X1 = edge in manual with "
         "no commands (edge safety still active)."
     )
@@ -304,12 +305,17 @@ def main(argv: list[str] | None = None) -> None:
     """Entry point for the `ghdt-experiments` console script."""
     ap = argparse.ArgumentParser(prog="ghdt-experiments", description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["control", "whatif", "e6", "all"])
+    ap.add_argument("--hours", type=float, default=scenarios.CONTROL_HOURS, help="control run length (h)")
+    ap.add_argument("--out", type=Path, default=None, help="output dir instead of report/")
     ap.add_argument("--log-level", default="INFO")
     a = ap.parse_args(argv)
+    if a.out is not None:  # e.g. the release check: do not overwrite the report's results
+        global FIG, TAB, DATA
+        FIG, TAB, DATA = a.out / "figures", a.out / "tables", a.out / "data"
     logging.basicConfig(level=a.log_level.upper(), format="%(levelname)s %(name)s: %(message)s")
     t0 = time.time()
     if a.command in ("control", "all"):
-        for r in cmd_control():
+        for r in cmd_control(a.hours):
             log.info("%s", r)
     if a.command in ("whatif", "all"):
         for r in cmd_whatif():

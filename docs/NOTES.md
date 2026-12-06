@@ -300,3 +300,19 @@ and any `CONTRACT-CHANGE REQUEST`.
   from our own runs except the T12 Wokwi latency.
 - Verify: `grep -c "UNVERIFIED" report/references_candidates.md` -> 26; `grep -rn "TODO" report/chapters | wc -l`
   -> 12 (all human/T12 items listed above).
+
+## T15: README, runbook, release check (2026-12-06)
+- `README.md` rewritten (what it is, architecture figure, 5-command quick start, modes A to D, results table from
+  `report/tables`, repo map, credits, AI-use statement). `docs/RUNBOOK.md`: day-before and 15-minute
+  checklists, demo order, troubleshooting table (Docker down, busy ports, blank Node-RED, Grafana no data or
+  duplicate provisioning, twin offline, HiveMQ unreachable -> mode A only, Wokwi Wi-Fi).
+- `make release-check`: `make lint test`, `make up`, `make test-int`, `ghdt-calibrate evaluate`,
+  `ghdt-experiments control --hours 2 --out data/runs/release-check`, `check_diagram.py`, `pio run`.
+- Cross-task edits (small, needed by the release check): `src/ghdt/experiments/cli.py` gained `--hours` and
+  `--out DIR` (the spec's `control --hours 2` did not exist, and a 2-h run must not overwrite the report's
+  48-h tables); Makefile `figures` target now runs the schematic/tables generator and the Mermaid render
+  instead of printing TODO.
+- `ghdt-calibrate evaluate` regenerates `report/tables/calib_metrics.*` deterministically (no diff after the run).
+- Verify: `make release-check` -> lint clean, unit+contract green, 4 containers healthy, integration 8 passed,
+  E5 live 0.785 / E6 live 1.227 °C, 2-h control run in 1.9 s, 10 pins + 21 thresholds match, firmware
+  `[SUCCESS]` (RAM 16.4 %, Flash 80.1 %), `RELEASE CHECK OK`. Fresh-clone check not run (same machine).

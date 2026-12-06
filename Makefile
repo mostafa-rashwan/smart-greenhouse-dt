@@ -82,8 +82,9 @@ bridge-off: ## Remove the bridge
 	$(PY) -c "from pathlib import Path; Path('mosquitto/conf.d/bridge.conf').unlink(missing_ok=True)"
 	$(COMPOSE) restart mosquitto
 
-figures: ## Regenerate report figures
-	@echo "TODO: T11/T13"
+figures: ## Regenerate report schematic, hardware tables and diagrams (experiment figures: make experiments)
+	$(PY) report/schematic/schematic.py
+	bash report/diagrams/render.sh
 
 demo: ## up + sim/twin/recorder on this host, print URLs, follow the twin log (SPEED=10 MODE=twin)
 	bash scripts/demo.sh
@@ -94,5 +95,12 @@ smoke: ## 60-s smoke check (needs `make up`)
 latency: ## Loop latency table (needs `make up`) -> report/tables/latency.md
 	$(PY) -m ghdt.experiments.latency --n 100
 
-release-check: ## Final release check
-	@echo "TODO: T15"
+release-check: ## Final release check: lint, tests, services, integration, calibration, short experiment, firmware
+	$(MAKE) lint test
+	$(MAKE) up
+	$(MAKE) test-int
+	$(VENV_BIN)/ghdt-calibrate evaluate
+	$(VENV_BIN)/ghdt-experiments control --hours 2 --out data/runs/release-check
+	$(PY) firmware/tools/check_diagram.py
+	cd firmware && "../$(VENV_BIN)/pio" run
+	@echo "RELEASE CHECK OK"
