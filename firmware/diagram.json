@@ -13,8 +13,8 @@
     {
       "type": "wokwi-dht22",
       "id": "dht_in",
-      "top": -120,
-      "left": -140,
+      "top": -40,
+      "left": 205,
       "attrs": {
         "temperature": "24",
         "humidity": "60"
@@ -23,18 +23,19 @@
     {
       "type": "wokwi-dht22",
       "id": "dht_out",
-      "top": -120,
-      "left": -60,
+      "top": 761.64,
+      "left": -328.54,
       "attrs": {
         "temperature": "20",
         "humidity": "55"
-      }
+      },
+      "rotate": 270
     },
     {
       "type": "wokwi-potentiometer",
       "id": "soil",
-      "top": 160,
-      "left": -180,
+      "top": -210,
+      "left": -330,
       "attrs": {
         "value": "2100"
       }
@@ -42,66 +43,69 @@
     {
       "type": "wokwi-photoresistor-sensor",
       "id": "ldr",
-      "top": 250,
-      "left": -200,
+      "top": -80,
+      "left": -420,
       "attrs": {}
     },
     {
       "type": "wokwi-relay-module",
       "id": "relay_fan",
-      "top": -40,
-      "left": 220,
+      "top": 430,
+      "left": -400,
       "attrs": {}
     },
     {
       "type": "wokwi-relay-module",
       "id": "relay_pump",
-      "top": 40,
-      "left": 220,
+      "top": 600,
+      "left": -400,
       "attrs": {}
     },
     {
       "type": "wokwi-relay-module",
       "id": "relay_heater",
-      "top": 120,
-      "left": 220,
+      "top": 260,
+      "left": -400,
       "attrs": {}
     },
     {
       "type": "wokwi-led",
       "id": "led_fan",
-      "top": -60,
-      "left": 380,
+      "top": 444,
+      "left": -198,
       "attrs": {
         "color": "blue",
         "label": "FAN"
-      }
+      },
+      "rotate": 90
     },
     {
       "type": "wokwi-led",
       "id": "led_pump",
-      "top": 20,
-      "left": 380,
+      "top": 614,
+      "left": -198,
       "attrs": {
         "color": "cyan",
         "label": "PUMP"
-      }
+      },
+      "rotate": 90
     },
     {
       "type": "wokwi-led",
       "id": "led_heater",
-      "top": 100,
-      "left": 380,
+      "top": 274,
+      "left": -198,
       "attrs": {
         "color": "red",
         "label": "HEATER"
-      }
+      },
+      "rotate": 90
     },
     {
       "type": "wokwi-resistor",
       "id": "r_fan",
-      "top": -30,
-      "left": 430,
+      "top": 468.33,
+      "left": -270,
       "attrs": {
         "value": "220"
       }
@@ -109,8 +113,8 @@
     {
       "type": "wokwi-resistor",
       "id": "r_pump",
-      "top": 50,
-      "left": 430,
+      "top": 638.33,
+      "left": -270,
       "attrs": {
         "value": "220"
       }
@@ -118,8 +122,8 @@
     {
       "type": "wokwi-resistor",
       "id": "r_heater",
-      "top": 130,
-      "left": 430,
+      "top": 298.33,
+      "left": -270,
       "attrs": {
         "value": "220"
       }
@@ -127,27 +131,29 @@
     {
       "type": "wokwi-led",
       "id": "led_grow",
-      "top": 200,
-      "left": 220,
+      "top": 150,
+      "left": -252,
       "attrs": {
         "color": "white",
         "label": "GROW"
-      }
+      },
+      "rotate": 270
     },
     {
       "type": "wokwi-resistor",
       "id": "r_grow",
-      "top": 240,
-      "left": 160,
+      "top": 164.33,
+      "left": -200,
       "attrs": {
         "value": "220"
-      }
+      },
+      "rotate": 180
     },
     {
       "type": "board-ssd1306",
       "id": "oled",
-      "top": -130,
-      "left": 120,
+      "top": -230,
+      "left": 175,
       "attrs": {
         "i2cAddress": "0x3c"
       }
@@ -158,241 +164,440 @@
       "dht_in:VCC",
       "esp:3V3",
       "red",
-      []
+      [
+        "v20.1",
+        "h-70",
+        "v63.5"
+      ]
     ],
     [
       "dht_in:GND",
       "esp:GND.1",
       "black",
-      []
+      [
+        "v74.1"
+      ]
     ],
     [
       "dht_in:SDA",
       "esp:D4",
       "green",
-      []
+      [
+        "v45.1"
+      ]
     ],
     [
       "dht_out:VCC",
       "esp:3V3",
       "red",
-      []
+      [
+        "h11.96",
+        "v36.46",
+        "h-358.5",
+        "v85",
+        "h706",
+        "v-796.5"
+      ]
     ],
     [
       "dht_out:GND",
       "esp:GND.1",
       "black",
-      []
+      [
+        "h19.96",
+        "v-24.74",
+        "h-381.5",
+        "v190",
+        "h737",
+        "v-821"
+      ]
     ],
     [
       "dht_out:SDA",
       "esp:D13",
-      "green",
-      []
+      "olive",
+      [
+        "h213.46",
+        "v-684.54"
+      ]
     ],
     [
       "soil:VCC",
       "esp:3V3",
       "red",
-      []
+      [
+        "v6",
+        "h26",
+        "v-89.5",
+        "h-335",
+        "v1180",
+        "h706",
+        "v-796.5"
+      ]
     ],
     [
       "soil:GND",
       "esp:GND.1",
       "black",
-      []
+      [
+        "v23.5",
+        "h-304",
+        "v1088",
+        "h737",
+        "v-821"
+      ]
     ],
     [
       "soil:SIG",
       "esp:D34",
-      "orange",
-      []
+      "brown",
+      [
+        "v16.5",
+        "h261",
+        "v178.1"
+      ]
     ],
     [
       "ldr:VCC",
       "esp:3V3",
       "red",
-      []
+      [
+        "h12",
+        "v-36",
+        "h-354",
+        "v1055",
+        "h706",
+        "v-796.5"
+      ]
     ],
     [
       "ldr:GND",
       "esp:GND.1",
       "black",
-      []
+      [
+        "h22",
+        "v-54",
+        "h-379",
+        "v1078",
+        "h737",
+        "v-821"
+      ]
     ],
     [
       "ldr:AO",
       "esp:D35",
-      "orange",
-      []
+      "gold",
+      [
+        "h203",
+        "v97.4"
+      ]
     ],
     [
       "relay_fan:VCC",
       "esp:VIN",
-      "red",
-      []
+      "orange",
+      [
+        "h-12",
+        "*",
+        "h163",
+        "v-495.5",
+        "h-565",
+        "v786.5",
+        "h-15"
+      ]
     ],
     [
       "relay_fan:GND",
       "esp:GND.2",
       "black",
-      []
+      [
+        "h-20",
+        "*",
+        "h140",
+        "v-471",
+        "h-542",
+        "v781",
+        "h-23"
+      ]
     ],
     [
       "relay_fan:IN",
       "esp:D26",
-      "violet",
-      []
+      "blue",
+      [
+        "h-30",
+        "*",
+        "h-370",
+        "v404",
+        "h-65"
+      ]
     ],
     [
       "relay_fan:COM",
       "esp:3V3",
       "red",
-      []
+      [
+        "h10",
+        "*",
+        "h302",
+        "v-535",
+        "h-706",
+        "v796.5",
+        "h14.7"
+      ]
     ],
     [
       "relay_fan:NO",
       "r_fan:1",
-      "green",
+      "gray",
       []
     ],
     [
       "r_fan:2",
       "led_fan:A",
-      "green",
+      "gray",
       []
     ],
     [
       "led_fan:C",
       "esp:GND.2",
       "black",
-      []
+      [
+        "h-12",
+        "v-54",
+        "h-353",
+        "v520",
+        "h542",
+        "v-781"
+      ]
     ],
     [
       "relay_pump:VCC",
       "esp:VIN",
-      "red",
-      []
+      "orange",
+      [
+        "h-12",
+        "*",
+        "h163",
+        "v-325.5",
+        "h-565",
+        "v786.5",
+        "h-15"
+      ]
     ],
     [
       "relay_pump:GND",
       "esp:GND.2",
       "black",
-      []
+      [
+        "h-20",
+        "*",
+        "h140",
+        "v-301",
+        "h-542",
+        "v781",
+        "h-23"
+      ]
     ],
     [
       "relay_pump:IN",
       "esp:D27",
-      "violet",
-      []
+      "deepskyblue",
+      [
+        "h-30",
+        "*",
+        "h-385",
+        "v564.2",
+        "h-50"
+      ]
     ],
     [
       "relay_pump:COM",
       "esp:3V3",
       "red",
-      []
+      [
+        "h10",
+        "*",
+        "h302",
+        "v-365",
+        "h-706",
+        "v796.5",
+        "h14.7"
+      ]
     ],
     [
       "relay_pump:NO",
       "r_pump:1",
-      "green",
+      "gray",
       []
     ],
     [
       "r_pump:2",
       "led_pump:A",
-      "green",
+      "gray",
       []
     ],
     [
       "led_pump:C",
       "esp:GND.2",
       "black",
-      []
+      [
+        "h-12",
+        "v-54",
+        "h-353",
+        "v350",
+        "h542",
+        "v-781"
+      ]
     ],
     [
       "relay_heater:VCC",
       "esp:VIN",
-      "red",
-      []
+      "orange",
+      [
+        "h-12",
+        "*",
+        "h163",
+        "v-665.5",
+        "h-565",
+        "v786.5",
+        "h-15"
+      ]
     ],
     [
       "relay_heater:GND",
       "esp:GND.2",
       "black",
-      []
+      [
+        "h-20",
+        "*",
+        "h140",
+        "v-641",
+        "h-542",
+        "v781",
+        "h-23"
+      ]
     ],
     [
       "relay_heater:IN",
       "esp:D25",
-      "violet",
-      []
+      "magenta",
+      [
+        "h-30",
+        "*",
+        "h-355",
+        "v243.7",
+        "h-80"
+      ]
     ],
     [
       "relay_heater:COM",
       "esp:3V3",
       "red",
-      []
+      [
+        "h10",
+        "*",
+        "h302",
+        "v-705",
+        "h-706",
+        "v796.5",
+        "h14.7"
+      ]
     ],
     [
       "relay_heater:NO",
       "r_heater:1",
-      "green",
+      "gray",
       []
     ],
     [
       "r_heater:2",
       "led_heater:A",
-      "green",
+      "gray",
       []
     ],
     [
       "led_heater:C",
       "esp:GND.2",
       "black",
-      []
+      [
+        "h-12",
+        "v-54",
+        "h-353",
+        "v690",
+        "h542",
+        "v-781"
+      ]
     ],
     [
       "esp:D32",
       "r_grow:1",
-      "yellow",
-      []
+      "purple",
+      [
+        "h-95",
+        "v97.8"
+      ]
     ],
     [
       "r_grow:2",
       "led_grow:A",
-      "yellow",
+      "purple",
       []
     ],
     [
       "led_grow:C",
       "esp:GND.1",
       "black",
-      []
+      [
+        "h10",
+        "v30",
+        "h-400",
+        "v760",
+        "h737",
+        "v-821"
+      ]
     ],
     [
       "oled:VCC",
       "esp:3V3",
       "red",
-      []
+      [
+        "v-14.46",
+        "h-72.62",
+        "v396.5"
+      ]
     ],
     [
       "oled:GND",
       "esp:GND.1",
       "black",
-      []
+      [
+        "v-6.46",
+        "h-53.17",
+        "v379"
+      ]
     ],
     [
       "oled:SDA",
       "esp:D21",
-      "blue",
-      []
+      "teal",
+      [
+        "v-41.46",
+        "h58.1",
+        "v145",
+        "h-130",
+        "v182.9"
+      ]
     ],
     [
       "oled:SCL",
       "esp:D22",
-      "purple",
-      []
+      "pink",
+      [
+        "v-26.46",
+        "h-92.07",
+        "v284"
+      ]
     ]
   ],
   "dependencies": {}
