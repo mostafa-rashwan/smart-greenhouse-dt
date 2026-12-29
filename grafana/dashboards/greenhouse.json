@@ -1,6 +1,6 @@
 {
   "uid": "greenhouse-dt",
-  "title": "Greenhouse Digital Twin",
+  "title": "Greenhouse Digital Twin (simulated data)",
   "tags": [
     "ghdt"
   ],
@@ -683,7 +683,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "30-min forecast: current actuators vs do nothing",
+      "title": "30-min forecast: expected vs everything off",
       "datasource": {
         "type": "influxdb",
         "uid": "influx-gh"
@@ -724,7 +724,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "T +30 min (current actuators)"
+                "value": "T +30 min (expected)"
               }
             ]
           },
