@@ -51,3 +51,31 @@ def test_edge_node_external_uses_state_act() -> None:
     assert node.edge is None
     assert node.external_act.fan == 1 and node.external_act.grow == 50
     assert counts["env"] == 2
+
+
+class FakeClient:
+    """Stands in for paho: connected from the start, remembers what was published."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, dict]] = []
+
+    def is_connected(self) -> bool:
+        return True
+
+    def subscribe(self, _topics: list) -> None:
+        pass
+
+    def publish(self, topic: str, payload: str, **_kw: object) -> None:
+        self.sent.append((topic, json.loads(payload)))
+
+
+def test_edge_node_says_online_again_after_a_reconnect(monkeypatch) -> None:
+    """When the link drops the broker publishes the retained last will; only we can take it back."""
+    fake = FakeClient()
+    monkeypatch.setattr("ghdt.common.mqttio.connect", lambda *_a, **_k: fake)
+    node = make_node()
+    node.connect()
+    fake.on_connect(fake, None, None, 0, None)  # first connection
+    fake.on_connect(fake, None, None, 0, None)  # broker restarted
+    online = [p["online"] for t, p in fake.sent if t == node.topics.status]
+    assert online == [True, True]

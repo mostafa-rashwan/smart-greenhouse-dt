@@ -101,6 +101,9 @@ class SimNode:
         def on_connect(c, _u, _f, rc, _p):  # noqa: ANN001
             log.info("connected (%s); subscribing %s", rc, [s for s, _ in self._subscriptions()])
             c.subscribe(self._subscriptions())
+            if self.edge is not None:  # on every reconnect too: the broker has published our last will
+                online = {"v": 1, "ts": self.clock.now_ms(), "online": True, "dev": dev, "fw": __version__}
+                self.publish(t.status, online, "status", qos=1, retain=True)
 
         def on_message(_c, _u, msg):  # noqa: ANN001
             self.inbox.put((msg.topic, msg.payload))
@@ -112,10 +115,7 @@ class SimNode:
             time.sleep(0.05)
         if not self.client.is_connected():
             raise SystemExit(f"cannot reach MQTT broker {self.settings.mqtt_host}:{self.settings.mqtt_port}")
-        self.client.subscribe(self._subscriptions())
-        if self.edge is not None:
-            online = {"v": 1, "ts": self.clock.now_ms(), "online": True, "dev": dev, "fw": __version__}
-            self.publish(t.status, online, "status", qos=1, retain=True)
+        self.client.subscribe(self._subscriptions())  # in case we connected before on_connect was set
 
     def publish(self, topic: str, payload: dict, schema: str, qos: int = 0, retain: bool = False) -> None:
         """Validate (unless GHDT_VALIDATE=0) and publish; no-op when offline."""
