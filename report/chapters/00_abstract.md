@@ -12,12 +12,14 @@ blind by least squares, corrected online by a scalar Kalman filter, and coupled 
 what-if service. InfluxDB, Grafana and Node-RED Dashboard 2 show measured versus predicted values.
 
 On a held-out 24-hour rule-mode run the live 30-minute forecast error is 0.79 °C RMSE
-<!-- src: report/tables/calib_metrics.md, E5 rmse_30min_live 0.785 -->, below the 1.0 °C target; on the final
-twin-controlled run it is 1.23 °C <!-- src: report/tables/exp_e6.md --> because the first-order model
-under-predicts heater transients. Over 48 hours of identical weather, predictive control cut the time-weighted
-excursion outside 18 to 30 °C from 931 to 109 degree-minutes compared with rule-based control, with half as many
-fan and heater switches (62 to 30) <!-- src: report/tables/exp_kpis.md -->. Telemetry-to-prediction latency is
-24 ms on average <!-- src: report/tables/latency.md -->. The results validate the twin pipeline and the
+<!-- src: report/tables/calib_metrics.md, E5 rmse_30min_live 0.792 -->, below the 1.0 °C target; on the final
+twin-controlled run it is 1.00 °C (1.003, just above the target) <!-- src: report/tables/calib_metrics.md --> because
+the first-order model under-predicts heater transients. On ten further unseen days the means are 0.73 °C in rule mode
+and 1.02 °C in twin mode, against 1.07 and 1.12 °C for simply assuming the temperature stays the same
+<!-- src: report/tables/exp_seeds.md -->. Over 48 hours of identical weather, predictive control cut the time-weighted
+excursion outside 18 to 30 °C from 931 to 91 degree-minutes compared with rule-based control, with fewer
+fan and heater switches (62 to 46) and three times the heater hours (1.18 to 3.64) <!-- src: report/tables/exp_kpis.md -->. Telemetry-to-prediction latency is
+26 ms on average <!-- src: report/tables/latency.md -->. The results validate the twin pipeline and the
 identification method; agreement with a real greenhouse remains future work.
 
 **Keywords:** digital twin, greenhouse climate, MQTT, Kalman filter, predictive control, ESP32, Wokwi.

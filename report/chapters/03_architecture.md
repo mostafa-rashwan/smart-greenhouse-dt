@@ -62,7 +62,7 @@ subscribes to `sim/truth`; a contract test enforces it.
 - **Time base:** every payload carries `ts` in epoch milliseconds, stamped by the edge. The twin uses message
   time only, never its own clock, so it behaves identically at real time, at 20x time-lapse and in batch mode,
   and it handles irregular sampling through exact discretisation (Chapter 5).
-- **Latency:** telemetry-to-prediction 24.0 ms mean, 44.2 ms p95; command-to-state 27.5 ms mean, 52.2 ms p95
+- **Latency:** telemetry-to-prediction 25.6 ms mean, 43.8 ms p95; command-to-state 27.0 ms mean, 47.2 ms p95
   on the local broker <!-- src: report/tables/latency.md -->. Over the public broker (mode B):
   command-to-state 2525 ms mean, 7719 ms max over
   10 commands <!-- src: report/tables/latency_wokwi.md -->, still within one sample period on average.

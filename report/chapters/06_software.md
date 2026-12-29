@@ -1,6 +1,6 @@
 # 6 Software and Codes
 
-Repository: <https://github.com/mostafa-rashwan/smart-greenhouse-dt> (private; access on request).
+Repository: <https://github.com/mostafa-rashwan/smart-greenhouse-dt> (public).
 Python 3.12 package `ghdt`, ESP32 firmware in C++ (PlatformIO / Wokwi), Docker Compose for the services.
 
 ## 6.1 Development method and AI-use declaration
@@ -15,7 +15,8 @@ paragraph; name who reviewed which part in the appendix contribution table]].
 
 Quality gates: `ruff` lint, type hints, unit tests without network and with fixed seeds, contract tests that
 replay the edge-logic scenario table, and integration tests against the running services. The suite collects
-160 tests, of which 8 integration tests need the Docker services <!-- src: pytest --collect-only, 2026-12-06 -->.
+179 tests, of which 9 integration tests need the Docker services (one of them also needs the firmware running in
+Wokwi) <!-- src: pytest --collect-only, 2026-12-29 -->.
 
 ## 6.2 Repository map
 

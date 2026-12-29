@@ -36,8 +36,8 @@ Short answers the whole team should be able to give. Numbers from `report/tables
     allows schema evolution. Schemas are checked in tests.
 12. **What timestamp does the twin use?** The message `ts` in epoch ms, never its own clock, so it works the same
     in real time, time-lapse and batch, and gaps are handled exactly.
-13. **What latency did you measure?** Telemetry → prediction 24.0 ms mean (p95 44.2); command → state 27.5 ms
-    mean (p95 52.2), local broker. Far below the 5-s period.
+13. **What latency did you measure?** Telemetry → prediction 25.6 ms mean (p95 43.8); command → state 27.0 ms
+    mean (p95 47.2), local broker. Far below the 5-s period.
 14. **Why 5-s sampling?** The thermal time constant is about 5000 s; 5 s is three orders faster, enough for the
     filter and cheap in messages (17 280 per day).
 15. **Command precedence?** Safety first; `mode` applied first; dashboard/CLI `set` → manual; twin `set` only in
@@ -70,13 +70,14 @@ Short answers the whole team should be able to give. Numbers from `report/tables
 
 25. **Explain the Kalman filter in one sentence.** Predict with the model, then correct toward the measurement in
     proportion to how much you trust each: `K = P/(P + R)`.
-26. **What are q and R?** R = 0.09 °C² is the sensor noise variance (σ 0.3 °C); q = 1e-6 °C²/s is how fast model
-    uncertainty grows, tuned on E4 for the best 30-min forecast.
+26. **What are q and R?** R = 0.09 °C² is the sensor noise variance (σ 0.3 °C); q = 1e-3 °C²/s is how fast model
+    uncertainty grows, chosen by maximum likelihood of the one-step innovations on E1 to E4.
 27. **What happens with a missing reading?** Predict only; if the gap exceeds 60 s, reset P = 1 so the next
     measurement is trusted strongly.
 28. **What is the downside of a small q?** The filter trusts the model; when the plant changes (fan failure, W3)
-    the estimate follows slowly. An adaptive q or innovation test would fix it.
-29. **What is the innovation used for?** z − x⁻ gives the 1-step error (0.373 °C on E5) and is the natural fault
+    the estimate follows slowly. We saw it: with q = 1e-6 the estimate was further from the true temperature than
+    the raw sensor (0.39 vs 0.25 °C on E5). With q = 1e-3 it is about 0.21 °C.
+29. **What is the innovation used for?** z − x⁻ gives the 1-step error (0.169 °C on E5) and is the natural fault
     signal.
 
 ## E. Forecast and RMSE
@@ -84,12 +85,13 @@ Short answers the whole team should be able to give. Numbers from `report/tables
 30. **How is the 30-min RMSE defined?** Each forecast is stored with target time issue + 30 min; when the
     measurement for that time arrives the pair enters a rolling window of 360 pairs; RMSE over that window. It is
     the error a user of the live twin sees.
-31. **Results?** Live 30-min RMSE 0.785 °C on E5 (target < 1.0 met) and 1.227 °C on E6 (missed).
+31. **Results?** Live 30-min RMSE 0.792 °C on E5 (target < 1.0 met) and 1.003 °C on E6 (just missed). On ten more unseen
+    days: 0.73 °C in rule mode and 1.02 °C in twin mode; assuming no change gives 1.07 and 1.12 °C.
 32. **Why did E6 miss?** Night heater pulses: the truth's lamp warm-up and thermal mass make the air overshoot
-    faster than one node can; with no switch the error is 0.586 °C, with a switch 3.223 °C.
+    faster than one node can; with no switch the error is 0.499 °C, with a switch 2.439 °C.
 33. **What is a policy-aware forecast?** The forecast simulates the controller that is really active (edge rules,
     the twin's own controller, or held actuators in manual), instead of assuming actuators stay as they are.
-    Holding them would give 1.072 °C on E5 instead of 0.785.
+    Holding them would give 1.144 °C on E5 instead of 0.792.
 34. **What assumptions about the weather over the horizon?** Outdoor temperature continues its 15-min trend
     (clipped ±2 °C/h); light stays at its 5-min mean.
 
@@ -98,8 +100,8 @@ Short answers the whole team should be able to give. Numbers from `report/tables
 35. **How does the predictive controller decide?** It forecasts 30 min ahead with everything off; fan on if that
     forecast > 29 °C or now > 30 °C, off when forecast < 27 and now < 28.5; heater similar (17 / 16, 19.5 / 18);
     120-s dwell; heater never with fan; every command has a reason.
-36. **Results vs rules?** Degree-minutes outside 18 to 30 °C: rules 931, twin 109; fan+heater switches 62 → 30;
-    heater on 1.18 → 3.93 h.
+36. **Results vs rules?** Degree-minutes outside 18 to 30 °C: rules 931, twin 91; fan+heater switches 62 → 46;
+    heater on 1.18 → 3.64 h.
 37. **Why does the twin use more heater energy?** It keeps the night inside the band instead of letting it sag to
     about 16 °C; comfort costs energy. MPC with an energy term is future work.
 38. **What safety runs on the edge?** Heater off ≥ 35 °C, fan forced ≥ 38 °C, heater off after 3 null readings,

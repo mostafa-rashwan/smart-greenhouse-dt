@@ -84,11 +84,14 @@ Each 5-s sample runs one predict/update cycle:
     predict:  x⁻ = step(x, Δ),   φ = exp(−a·Δ),   P⁻ = φ²·P + q·Δ
     update:   K = P⁻/(P⁻ + R),   x = x⁻ + K·(z − x⁻),   P = (1 − K)·P⁻
 
-`R = 0.09 °C²` (σ 0.3 °C, DHT22 accuracy ±0.5 °C taken as about 2σ with 0.15 °C noise) and `q = 1e-6 °C²/s`,
-chosen from a grid on E4 by minimising the 30-minute forecast error <!-- src: report/tables/calib_params.md -->.
+`R = 0.09 °C²` (σ 0.3 °C, DHT22 accuracy ±0.5 °C taken as about 2σ with 0.15 °C noise) and `q = 1e-3 °C²/s`,
+chosen from a grid by maximum likelihood of the one-step innovations on the training runs E1 to E4
+<!-- src: report/tables/calib_params.md -->.
 A missing reading means predict only; a gap over 60 s resets `P = 1`. The innovation `z − x⁻` gives the 1-step
-error. The small `q` means the filter trusts the model and smooths sensor noise strongly; the price appears in
-Chapter 7 (W3): when the plant changes (a broken fan) the filter is slow to follow.
+error. An earlier version used `q = 1e-6`, picked because it gave the best 30-minute forecast on E4. That made the
+filter trust the model so much that its estimate was further from the true air temperature than the raw sensor
+(RMSE 0.39 °C on E5 and 0.49 °C on E6, against 0.25 °C for the sensor). With `q = 1e-3` it is about 0.21 °C on both,
+so the filter now does its job. The truth is used here only to check the filter, never to tune it.
 
 ## 5.5 Forecast and the matured-forecast RMSE
 
@@ -113,19 +116,19 @@ loop and **E6** twin-mode closed loop, 24 h each <!-- src: report/tables/calib_m
 
 | Metric (°C) | E5 | E6 |
 |---|---|---|
-| 1-step RMSE | 0.373 | 0.477 |
-| open-loop simulation RMSE | 0.560 | 0.697 |
-| **30-min RMSE, live twin** | **0.785** | **1.227** |
-| 30-min RMSE, actuators held | 1.072 | 1.565 |
-| 30-min RMSE when no controller switched | 0.487 | 0.586 |
-| 30-min RMSE when a controller switched | 1.960 | 3.223 |
-| bias at 30 min | 0.026 | 0.051 |
+| 1-step RMSE | 0.169 | 0.166 |
+| open-loop simulation RMSE | 0.560 | 0.617 |
+| **30-min RMSE, live twin** | **0.792** | **1.003** |
+| 30-min RMSE, actuators held | 1.144 | 1.266 |
+| 30-min RMSE when no controller switched | 0.510 | 0.499 |
+| 30-min RMSE when a controller switched | 2.098 | 2.439 |
+| bias at 30 min | 0.033 | 0.040 |
 
-The target (< 1.0 °C) is met on E5 and missed on E6. The split by switching shows where the error lives: when no
-actuator switches inside the horizon the twin is within about 0.5 to 0.6 °C; the error is concentrated in
+The target (< 1.0 °C) is met on E5 and just missed on E6. The split by switching shows where the error lives: when no
+actuator switches inside the horizon the twin is within about 0.5 °C; the error is concentrated in
 heater transients at night, where the truth's lamp lag and thermal mass make the air overshoot after a pulse faster than a
 one-node model can (Figure 7.1, night-time heater pulses). Holding the actuators constant (the naive forecast)
-is 30 to 40 % worse, which justifies the policy-aware forecast.
+is 44 % worse on E5 and 26 % worse on E6, which justifies the policy-aware forecast.
 
 ![Validation E5](../figures/calib_validation_E5.png)
 
