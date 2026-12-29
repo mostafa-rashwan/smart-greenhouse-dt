@@ -1,12 +1,15 @@
 """Parameter recovery report: fitted twin vs effective values derived from the truth plant.
 
 This is the ONLY place outside ghdt.plant allowed to read the truth parameters. Recovery is reported
-(report/tables/param_recovery.md), not forced: the twin is a deliberately simpler model.
+(report/tables/param_recovery.md). The steady-state effects must match the plant; the time constant must not,
+because the one-node twin also has to stand in for the slow thermal mass.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+
+import pytest
 
 from ghdt.plant.params import load_params as load_truth
 from ghdt.twin.model import load_config
@@ -33,4 +36,6 @@ def test_param_recovery_report() -> None:
         lines.append(f"| {name} | {t:.4g} | {f:.4g} | {f / t:.2f} | {note} |")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    assert OUT.is_file()
+    assert fit["c_f"] == pytest.approx(truth.kappa_f, rel=0.15)
+    assert fit["k_h"] * fit["tau"] == pytest.approx(truth.k_h * truth.tau_env, rel=0.10)
+    assert fit["tau"] > truth.tau_env
