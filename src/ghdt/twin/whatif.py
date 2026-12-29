@@ -50,7 +50,9 @@ def run_whatif(snap: Snapshot, req: dict) -> dict:
     est = _Override(snap.est, req.get("t_out"), req.get("lux"))
     base = forecast(snap.t_est, snap.ts, snap.act, est, snap.params, h_s=h_s, step_s=snap.step_s)  # type: ignore[arg-type]
     # The assumed light is the measured one, which already contains the lamp at its current duty.
-    lamp = 0.0 if req.get("lux") is not None else GROW_LUX_FULL * (scen_act["grow"] - snap.act["grow"]) / 100.0
+    lamp = 0.0
+    if req.get("lux") is None:
+        lamp = GROW_LUX_FULL * (scen_act["grow"] - snap.act["grow"]) / 100.0
     scen = forecast(
         snap.t_est, snap.ts, scen_act, est, snap.params, h_s=h_s, step_s=snap.step_s, lux_offset=lamp  # type: ignore[arg-type]
     )
