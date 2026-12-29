@@ -1,4 +1,4 @@
-"""`ghdt-experiments control|whatif|e6|all`: the quantitative results chapter (T11).
+"""`ghdt-experiments control|whatif|e6|seeds|all`: the quantitative results chapter (T11).
 
 Why: produces every experiment figure and table of the report from one command, in batch mode
 (in-process loop, no broker), in a few minutes:
@@ -6,6 +6,7 @@ Why: produces every experiment figure and table of the report from one command, 
   whatif  -> report/figures/exp_whatif_W1.png, W2, W3 and report/tables/exp_whatif.md
   e6      -> data/validation/E6.csv (twin mode, seed 306) evaluated with ghdt.calib.evaluate
              -> report/tables/exp_e6.md
+  seeds   -> ten unseen days in rule and twin mode, spread over the CPU cores -> report/tables/exp_seeds.md
 Raw runs are saved under data/experiments/ (CSV) for later plotting. `--hours` shortens the control runs and
 `--out DIR` redirects every output (the release check uses both so the report's results stay untouched).
 """
@@ -16,6 +17,7 @@ import argparse
 import logging
 import math
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import matplotlib
@@ -301,10 +303,47 @@ def cmd_e6() -> list[dict]:
     return rows
 
 
+# --------------------------------------------------------------------------- unseen days
+def _seed_day(job: tuple[str, int]) -> dict:
+    mode, seed = job
+    df = run(mode, seed, scenarios.TEST_HOURS, start=scenarios.TEST_START)
+    return {"mode": mode, **kpis.compute(df, str(seed))}
+
+
+def cmd_seeds() -> list[dict]:
+    """Rule and twin mode on the same ten unseen days: mean and range of the main KPIs."""
+    jobs = [(mode, seed) for mode in ("rule", "twin") for seed in scenarios.TEST_SEEDS]
+    with ProcessPoolExecutor() as pool:
+        days = pd.DataFrame(pool.map(_seed_day, jobs))
+    columns = {
+        "rmse_30min_twin": "30-min forecast RMSE, twin (°C)",
+        "rmse_30min_persistence": "30-min forecast RMSE, persistence (°C)",
+        "deg_min_out": "degree-minutes outside [18, 30] °C",
+        "switches_fan_heater": "fan + heater switches",
+        "heater_on_h": "heater on (h)",
+        "fan_on_h": "fan on (h)",
+    }
+    rows = []
+    for key, label in columns.items():
+        row = {"metric (mean, min to max)": label}
+        for mode, d in days.groupby("mode"):
+            row[f"{mode} mode"] = f"{d[key].mean():.2f} ({d[key].min():.2f} to {d[key].max():.2f})"
+        rows.append(row)
+    seeds = scenarios.TEST_SEEDS
+    note = (
+        f"Weather and sensor seeds {seeds[0]} to {seeds[-1]}, {scenarios.TEST_HOURS} h each from "
+        f"{scenarios.TEST_START}, never used for fitting or tuning. Both modes see the same days. Persistence "
+        "predicts that the temperature in 30 min equals the one measured now."
+    )
+    TAB.mkdir(parents=True, exist_ok=True)
+    (TAB / "exp_seeds.md").write_text(kpis.to_markdown(rows, "Ten unseen days", note), encoding="utf-8")
+    return rows
+
+
 def main(argv: list[str] | None = None) -> None:
     """Entry point for the `ghdt-experiments` console script."""
     ap = argparse.ArgumentParser(prog="ghdt-experiments", description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["control", "whatif", "e6", "all"])
+    ap.add_argument("command", choices=["control", "whatif", "e6", "seeds", "all"])
     ap.add_argument("--hours", type=float, default=scenarios.CONTROL_HOURS, help="control run length (h)")
     ap.add_argument("--out", type=Path, default=None, help="output dir instead of report/")
     ap.add_argument("--log-level", default="INFO")
@@ -322,6 +361,9 @@ def main(argv: list[str] | None = None) -> None:
             log.info("%s", r)
     if a.command in ("e6", "all"):
         for r in cmd_e6():
+            log.info("%s", r)
+    if a.command in ("seeds", "all"):
+        for r in cmd_seeds():
             log.info("%s", r)
     log.info("done in %.1f s", time.time() - t0)
 

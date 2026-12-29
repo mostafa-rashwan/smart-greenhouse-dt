@@ -23,7 +23,7 @@ def test_runs_complete_and_kpis_finite(runs):
         assert (df["mode"] == mode).all()
         k = kpis.compute(df, mode)
         for key, v in k.items():
-            if isinstance(v, float) and key != "rmse_30min_twin":
+            if isinstance(v, float):
                 assert math.isfinite(v), (mode, key)
 
 
@@ -38,6 +38,17 @@ def test_twin_mode_issues_commands_rule_mode_does_not(runs):
     tw = runs["twin"]
     assert tw["act_fan"].max() == 1  # the twin switched the fan on in the midday heat
     assert runs["manual"]["act_heater"].max() == 0
+
+
+def test_forecast_rmse_compares_twin_and_persistence_on_the_same_samples():
+    """Temperature rises 0.01 °C per sample: persistence lags 3.6 °C, this twin is always 0.5 °C high."""
+    import pandas as pd
+
+    temp = pd.Series([20 + 0.01 * i for i in range(1000)])
+    forecast = (temp + 0.5).where(temp.index >= 360)
+    twin, persistence = kpis.forecast_rmse(pd.DataFrame({"temp": temp, "t_pred_h_for_now": forecast}))
+    assert twin == pytest.approx(0.5)
+    assert persistence == pytest.approx(3.6)
 
 
 def test_kpi_helpers():

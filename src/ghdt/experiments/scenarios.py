@@ -7,6 +7,8 @@ Why: one place that says exactly what was run, so the report and the code agree.
   before forcing, the twin is asked "what if?"; afterwards we compare its answer with what happened.
   W3 fan failure at 12:00 in twin mode: the fan is still commanded but has no effect in the plant; the twin's
   forecast error grows (and FORECAST_OVERHEAT may fire) because its model still assumes a working fan.
+  Seeds: ten 24-h days whose weather was never used for fitting, tuning or comparing model variants (E5 was
+  looked at while choosing the fit), each run in rule and in twin mode. One lucky day proves little.
 """
 
 from __future__ import annotations
@@ -18,6 +20,9 @@ START = "2026-06-24T00:00:00Z"
 CONTROL = {"X1": ("manual", "no control"), "X2": ("rule", "rule (edge)"), "X3": ("twin", "twin (predictive)")}
 CONTROL_HOURS = 48
 WHATIF_H_S = 1800
+TEST_SEEDS = tuple(range(501, 511))
+TEST_HOURS = 24
+TEST_START = "2026-07-01T00:00:00Z"
 
 
 def _whatif_then_force(name: str, act: dict, back_after_s: int) -> list[Event]:
