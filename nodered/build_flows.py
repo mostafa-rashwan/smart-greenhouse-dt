@@ -38,6 +38,29 @@ def nid(key: str) -> str:
     return hashlib.sha1(key.encode()).hexdigest()[:16]
 
 
+# Blue, orange, green that stay distinct for colour-blind readers (at most 3 series per chart). Dashboard 2
+# wants nine entries, so the list repeats.
+CHART_COLORS = ["#257de0", "#f47230", "#00b894"] * 3
+
+# Banner shown at the top of the Live, Control and Twin pages (Vue template; `msg` comes from "freshness").
+STATUS_TEMPLATE = """
+<template>
+  <div class="data-status" :class="msg?.payload?.state || 'empty'" role="status">
+    <strong>{{ msg?.payload?.title || 'Loading' }}</strong>
+    <span>{{ msg?.payload?.detail || 'Connecting to Node-RED' }}</span>
+  </div>
+</template>
+<style>
+.data-status { border-left: 4px solid #6b756b; padding: 4px 12px; line-height: 1.5; color: #26302a; }
+.data-status strong, .data-status span { display: block; }
+.data-status.live { border-color: #2e7d32; }
+.data-status.fault, .data-status.stale { border-color: #b3261e; }
+.data-status.fault strong, .data-status.stale strong { color: #b3261e; }
+</style>
+"""
+
+PAGES_WITH_STATUS = ("live", "control", "twin")
+
 TAB = nid("tab")
 BROKER = nid("broker")
 BASE = nid("ui-base")
@@ -48,6 +71,35 @@ NEW_ID = "const rid = (p) => p + '-' + Math.floor(Math.random() * 0xffffff).toSt
 TS_NOW = "const ts = flow.get('last_ts') || Date.now();\n"
 
 JS = {
+    # telemetry (or a 2-s "tick") -> data-status banner: empty, live or stale, always with the data source.
+    # Age uses the arrival time on this computer, because message `ts` follows the simulated clock.
+    "freshness": """
+const STALE_S = 20;  // four missed 5-s samples
+const t = msg.payload;
+if (msg.topic !== 'tick' && t && typeof t === 'object') flow.set('last_tel', { t: t, rx: Date.now() });
+const last = flow.get('last_tel');
+if (!last) {
+    return { payload: { state: 'empty', title: 'Waiting for the first reading',
+                        detail: 'The gauges show 0 until then. Start the simulator with: make sim' } };
+}
+const source = { pysim: 'simulated by the Python plant', wokwi: 'simulated in Wokwi',
+                 hw: 'real sensors' }[last.t.src] || 'unknown source';
+const age = Math.max(0, Math.round((Date.now() - last.rx) / 1000));
+const stamp = new Date(last.t.ts).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+const detail = 'Last reading ' + stamp + ' (greenhouse clock), received ' + age
+    + ' s ago. Data: ' + source + '.';
+if (age > STALE_S) {
+    return { payload: { state: 'stale', detail: detail,
+                        title: 'No new readings. The values shown are old.' } };
+}
+const names = { temp: 'temperature', hum: 'humidity', soil: 'soil', lux: 'light' };
+const missing = Object.keys(names).filter((k) => last.t[k] === null || last.t[k] === undefined);
+if (missing.length) {
+    return { payload: { state: 'fault', detail: detail,
+                        title: 'No value from: ' + missing.map((k) => names[k]).join(', ') } };
+}
+return { payload: { state: 'live', title: 'Receiving readings', detail: detail } };
+""",
     # telemetry -> 4 gauges, 4 trend charts, outdoor text; remembers the latest message ts for commands
     "telemetry": """
 const t = msg.payload;
@@ -115,20 +167,28 @@ if (p.t_est !== null && p.t_est !== undefined) series.push({ topic: 'twin estima
 if (p.t_pred_h_for_now !== null && p.t_pred_h_for_now !== undefined) {
     series.push({ topic: 'predicted 30 min ago', payload: p.t_pred_h_for_now });
 }
-const traj = (p.traj || []).map(([x, y]) => ({ x: x, y: y, series: 'forecast (current actuators)' }));
+const traj = (p.traj || []).map(([x, y]) => ({ x: x, y: y, series: 'forecast' }));
 const reason = p.decision && p.decision.reason ? p.decision.reason : '-';
 return [series, { payload: traj, action: 'replace' },
         { payload: f(p.t_pred_h, 2) + ' °C' }, { payload: f(p.t_pred_h_off, 2) + ' °C' },
         { payload: f(p.rmse_1step, 3) + ' °C' }, { payload: f(p.rmse_h, 3) + ' °C (n=' + (p.n_h || 0) + ')' },
         { payload: reason }];
 """,
-    # what-if inputs (topic fan/heater/grow/h_s/run) -> request on Run
+    # what-if inputs (topic fan/heater/grow/h_s/run) -> request on Run + progress text.
+    # The "tick" reports a request that got no answer within 10 s.
     "whatif_req": NEW_ID
     + """
 const s = flow.get('wi') || { fan: 0, heater: 0, grow: 0, h_s: 1800 };
+if (msg.topic === 'tick') {
+    const sent = flow.get('wi_sent');
+    if (!sent || Date.now() - sent < 10000) return null;
+    flow.set('wi_sent', null);
+    return [null, { payload: 'No answer from the twin. Check that ghdt-twin is running.' }];
+}
 if (msg.topic === 'run') {
-    return { payload: { v: 1, id: rid('wi'), h_s: s.h_s, act: { fan: s.fan, heater: s.heater, grow: s.grow },
-                        t_out: null, lux: null } };
+    flow.set('wi_sent', Date.now());
+    return [{ payload: { v: 1, id: rid('wi'), h_s: s.h_s, act: { fan: s.fan, heater: s.heater, grow: s.grow },
+                        t_out: null, lux: null } }, { payload: 'Asking the twin...' }];
 }
 if (['fan', 'heater'].includes(msg.topic)) s[msg.topic] = msg.payload ? 1 : 0;
 else if (msg.topic === 'grow') s.grow = Math.max(0, Math.min(100, Math.round(Number(msg.payload) || 0)));
@@ -139,8 +199,9 @@ return null;
     "whatif_res": """
 const r = msg.payload;
 if (!r || !r.traj) return null;
+flow.set('wi_sent', null);
 const pts = r.traj.map(([x, y]) => ({ x: x, y: y, series: 'scenario' }))
-    .concat((r.baseline_traj || []).map(([x, y]) => ({ x: x, y: y, series: 'baseline (current act.)' })));
+    .concat((r.baseline_traj || []).map(([x, y]) => ({ x: x, y: y, series: 'baseline (no change)' })));
 const d = r.t_end - r.baseline_t_end;
 const txt = 'after ' + Math.round(r.h_s / 60) + ' min: ' + r.t_end.toFixed(2) + ' °C vs '
     + r.baseline_t_end.toFixed(2) + ' °C baseline (' + (d >= 0 ? '+' : '') + d.toFixed(2) + ' °C)';
@@ -261,7 +322,45 @@ def gauge(f: Flow, key, grp, order, title, units, gmin, gmax, segs, col, row):
     )
 
 
-def chart(f: Flow, key, grp, order, label, col, row, width=6, height=4, ylabel="", traj=False, older_min=30):
+def status_banner(f: Flow, key, grp, col, row):
+    return f.add(
+        key,
+        "ui-template",
+        col,
+        row,
+        [[]],
+        name="data status",
+        group=G(grp),
+        page="",
+        ui="",
+        order=1,
+        width=0,
+        height=0,
+        head="",
+        format=STATUS_TEMPLATE.strip() + "\n",
+        storeOutMessages=True,
+        passthru=False,
+        resendOnRefresh=True,
+        templateScope="local",
+        className="",
+    )
+
+
+def chart(
+    f: Flow,
+    key,
+    grp,
+    order,
+    label,
+    col,
+    row,
+    width=6,
+    height=4,
+    ylabel="",
+    traj=False,
+    older_min=30,
+    legend=True,
+):
     props = dict(
         name=label,
         group=G(grp),
@@ -281,7 +380,7 @@ def chart(f: Flow, key, grp, order, label, col, row, width=6, height=4, ylabel="
         stackSeries=False,
         pointShape="false",
         pointRadius=2,
-        showLegend=True,
+        showLegend=legend,
         removeOlderPoints="",
         interpolation="linear",
         width=width,
@@ -291,17 +390,7 @@ def chart(f: Flow, key, grp, order, label, col, row, width=6, height=4, ylabel="
         textColorDefault=True,
         gridColor=["#e5e5e5"],
         gridColorDefault=True,
-        colors=[
-            "#0095FF",
-            "#FF7F0E",
-            "#2CA02C",
-            "#A347E1",
-            "#D62728",
-            "#FF9896",
-            "#9467BD",
-            "#C5B0D5",
-            "#FF0000",
-        ],
+        colors=CHART_COLORS,
     )
     if traj:  # array of {x, y, series}, replaced each time; x = message time (ms)
         props.update(
@@ -604,15 +693,18 @@ def build(host: str | None = None) -> list[dict]:
     ):
         f.config(page(k, name, path, icon, i + 1))
     for key, name, pg, width, order in [
-        ("now", "Now", "live", 12, 1),
-        ("trends", "Last 30 min", "live", 12, 2),
-        ("devices", "Devices", "live", 12, 3),
-        ("mode", "Mode", "control", 4, 1),
-        ("act", "Actuators", "control", 4, 2),
-        ("ack", "Last command", "control", 4, 3),
-        ("twinchart", "Measured vs twin", "twin", 8, 1),
-        ("twinnum", "Twin numbers", "twin", 4, 2),
-        ("traj", "30-min forecast", "twin", 12, 3),
+        ("st_live", "Data status", "live", 12, 1),
+        ("now", "Now", "live", 12, 2),
+        ("trends", "Last 30 min", "live", 12, 3),
+        ("devices", "Devices", "live", 12, 4),
+        ("st_control", "Data status", "control", 12, 1),
+        ("mode", "Mode", "control", 4, 2),
+        ("act", "Actuators", "control", 4, 3),
+        ("ack", "Last command", "control", 4, 4),
+        ("st_twin", "Data status", "twin", 12, 1),
+        ("twinchart", "Measured vs twin", "twin", 8, 2),
+        ("twinnum", "Twin numbers", "twin", 4, 3),
+        ("traj", "30-min forecast", "twin", 12, 4),
         ("wiin", "Scenario", "whatif", 4, 1),
         ("wiout", "Result", "whatif", 8, 2),
         ("alarms", "Alarms (last 50)", "alarms", 12, 1),
@@ -635,7 +727,7 @@ def build(host: str | None = None) -> list[dict]:
     ]
     gids = [gauge(f, k, "now", i + 1, t, u, lo, hi, s, 2, i) for i, (k, t, u, lo, hi, s) in enumerate(gz)]
     cids = [
-        chart(f, f"c_{n}", "trends", i + 1, title, 2, 4 + i, width=6, height=4, ylabel=unit)
+        chart(f, f"c_{n}", "trends", i + 1, title, 2, 4 + i, width=6, height=4, ylabel=unit, legend=False)
         for i, (n, title, unit) in enumerate(
             [
                 ("temp", "Temperature", "°C"),
@@ -656,7 +748,9 @@ def build(host: str | None = None) -> list[dict]:
         1,
         3,
     )
-    mqtt_in(f, "in_tel", "telemetry", "T_TELEMETRY", [[live_fn]], 3)
+    banners = [status_banner(f, f"st_{p}", f"st_{p}", 2, 43 + i) for i, p in enumerate(PAGES_WITH_STATUS)]
+    f_fresh = fn(f, "f_fresh", "data status", "freshness", 1, [banners], 1, 44)
+    mqtt_in(f, "in_tel", "telemetry", "T_TELEMETRY", [[live_fn, f_fresh]], 3)
     act_txt = [
         text(f, f"t_{k}", "devices", i + 2, label, 2, 9 + i)
         for i, (k, label) in enumerate(
@@ -728,20 +822,21 @@ def build(host: str | None = None) -> list[dict]:
         "c_traj",
         "traj",
         1,
-        "Forecast trajectory (next 30 min)",
+        "Forecast for the next 30 min (times in your time zone)",
         2,
         25,
         width=12,
         height=4,
         ylabel="°C",
         traj=True,
+        legend=False,
     )
     nums = [
         text(f, f"t_{k}", "twinnum", i + 1, label, 2, 26 + i)
         for i, (k, label) in enumerate(
             [
                 ("t30", "T +30 min"),
-                ("t30off", "T +30 min (do nothing)"),
+                ("t30off", "T +30 min, all off"),
                 ("rmse1", "RMSE 1-step"),
                 ("rmse30", "RMSE 30-min"),
                 ("reason", "Last decision"),
@@ -755,7 +850,7 @@ def build(host: str | None = None) -> list[dict]:
 
     # ---------------- What-if page
     out_wi = mqtt_out(f, "out_wi", "whatif/req", "T_WHATIF_REQ", 33)
-    f_wi = fn(f, "f_wi", "what-if request", "whatif_req", 1, [[out_wi]], 2, 33)
+    f_wi = fn(f, "f_wi", "what-if request", "whatif_req", 2, [[out_wi], [nid("t_wi")]], 2, 33)
     switch(f, "wi_fan", "wiin", 1, "Fan", "fan", [[f_wi]], 1, 32)
     switch(f, "wi_heater", "wiin", 2, "Heater", "heater", [[f_wi]], 1, 33)
     slider(f, "wi_grow", "wiin", 3, "Grow light %", "grow", [[f_wi]], 1, 34)
@@ -811,6 +906,22 @@ def build(host: str | None = None) -> list[dict]:
     t_wi = text(f, "t_wi", "wiout", 2, "Result", 3, 39)
     f_wires = fn(f, "f_wires", "what-if result", "whatif_res", 2, [[c_wi], [t_wi]], 1, 38)
     mqtt_in(f, "in_wires", "whatif/res", "T_WHATIF_RES", [[f_wires]], 38, qos="1")
+
+    # ---------------- 2-s tick: ages the data status and times out a what-if without an answer
+    f.add(
+        "tick",
+        "inject",
+        0,
+        44,
+        [[f_fresh, f_wi]],
+        name="every 2 s",
+        props=[{"p": "topic", "vt": "str"}],
+        repeat="2",
+        crontab="",
+        once=True,
+        onceDelay="0.5",
+        topic="tick",
+    )
 
     # ---------------- Alarms page
     table = f.add(

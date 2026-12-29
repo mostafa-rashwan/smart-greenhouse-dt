@@ -101,7 +101,10 @@ const flow = { get: (k) => store[k], set: (k, v) => { store[k] = v; } };
 const env = { get: (k) => ({ TEAM_ID: 'gh-test01' })[k] };
 const node = { warn: () => {}, error: () => {} };
 const f = new Function('msg', 'flow', 'env', 'node', code);
-const out = inputs.map((m) => f(JSON.parse(JSON.stringify(m)), flow, env, node));
+const out = inputs.map((m) => {
+  if (m.now) Date.now = () => m.now;  // tests of time limits set the clock
+  return f(JSON.parse(JSON.stringify(m)), flow, env, node);
+});
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -163,9 +166,46 @@ def test_js_whatif_request_validates():
         ],
     )
     assert outs[:3] == [None, None, None]
-    req = outs[3]["payload"]
+    req = outs[3][0]["payload"]
     validate("whatif_req", req)
     assert req["act"] == {"fan": 1, "heater": 0, "grow": 60} and req["h_s"] == 3600
+
+
+def test_js_whatif_reports_a_missing_answer():
+    outs = run_js(
+        "whatif_req",
+        [
+            {"topic": "tick", "now": 1_000},
+            {"topic": "run", "now": 2_000},
+            {"topic": "tick", "now": 8_000},
+            {"topic": "tick", "now": 12_500},
+            {"topic": "tick", "now": 14_500},
+        ],
+    )
+    # nothing pending, still waiting, already reported
+    assert outs[0] is None and outs[2] is None and outs[4] is None
+    assert "Asking" in outs[1][1]["payload"]
+    assert outs[3][0] is None and "No answer" in outs[3][1]["payload"]
+
+
+def test_js_data_status_empty_live_fault_stale():
+    tel = ex("telemetry")
+    tick = {"topic": "tick"}
+    outs = run_js(
+        "freshness",
+        [
+            {**tick, "now": 1_000},
+            {**m(tel), "now": 10_000},
+            {**tick, "now": 28_000},
+            {**tick, "now": 32_000},
+            {**m({**tel, "temp": None, "src": "hw"}), "now": 40_000},
+        ],
+    )
+    st = [o["payload"] for o in outs]
+    assert [s["state"] for s in st] == ["empty", "live", "live", "stale", "fault"]
+    assert "2025-12-06 10:00:00 UTC" in st[1]["detail"] and "simulated" in st[1]["detail"]
+    assert "22 s ago" in st[3]["detail"]
+    assert st[4]["title"] == "No value from: temperature" and "real sensors" in st[4]["detail"]
 
 
 def test_js_display_functions_accept_examples():
