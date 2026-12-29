@@ -1,11 +1,13 @@
 # Smart Greenhouse DT platform (contract 7.1). `make up` starts the four core services;
 # `make app-up` also starts the Python services (profile "app"). Values come from .env.
+# Ports open on this computer only, because MQTT, Node-RED and Grafana here have no login. To let another
+# device on a trusted network connect, set BIND_ADDR=0.0.0.0 in .env.
 name: ghdt
 
 services:
   mosquitto:
     image: eclipse-mosquitto:2.0.23
-    ports: ["1883:1883", "9001:9001"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:1883:1883", "${BIND_ADDR:-127.0.0.1}:9001:9001"]
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./mosquitto/conf.d:/mosquitto/config/conf.d:ro
@@ -19,7 +21,7 @@ services:
 
   influxdb:
     image: influxdb:2.10.1
-    ports: ["8086:8086"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:8086:8086"]
     environment:
       DOCKER_INFLUXDB_INIT_MODE: setup
       DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_ADMIN_USER:-admin}
@@ -39,7 +41,7 @@ services:
 
   grafana:
     image: grafana/grafana:12.4.16
-    ports: ["3000:3000"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:3000:3000"]
     environment:
       INFLUX_TOKEN: ${INFLUX_TOKEN:-dev-token-change-me}
       INFLUX_ORG: ${INFLUX_ORG:-course}
@@ -67,7 +69,7 @@ services:
       context: .
       dockerfile: docker/nodered.Dockerfile
     image: ghdt-nodered:local
-    ports: ["1880:1880"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:1880:1880"]
     environment:
       TEAM_ID: ${TEAM_ID:-gh-change-me}
       MQTT_HOST: mosquitto
