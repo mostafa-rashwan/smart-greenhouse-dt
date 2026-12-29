@@ -332,8 +332,8 @@ def cmd_seeds() -> list[dict]:
     seeds = scenarios.TEST_SEEDS
     note = (
         f"Weather and sensor seeds {seeds[0]} to {seeds[-1]}, {scenarios.TEST_HOURS} h each from "
-        f"{scenarios.TEST_START}, never used for fitting or tuning. Both modes see the same days. Persistence "
-        "predicts that the temperature in 30 min equals the one measured now."
+        f"{scenarios.TEST_START}, never used for fitting or tuning. Both modes see the same days. "
+        "Persistence predicts that the temperature in 30 min equals the one measured now."
     )
     TAB.mkdir(parents=True, exist_ok=True)
     (TAB / "exp_seeds.md").write_text(kpis.to_markdown(rows, "Ten unseen days", note), encoding="utf-8")
