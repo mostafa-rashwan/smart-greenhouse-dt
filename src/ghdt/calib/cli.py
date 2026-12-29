@@ -53,14 +53,13 @@ def _twin_factory():  # noqa: ANN202
 
 
 def cmd_fit() -> dict:
-    """Fit params on E1..E4, tune q on E4, write params.json; return the summary."""
+    """Fit params and tune q on E1..E4, write params.json; return the summary."""
     t0 = time.perf_counter()
     sets = [load_dataset(p) for p in train_paths()]
     res = fit_output_error(sets)
     cfg = load_config()
     r = float(cfg["kf"].get("r", 0.09))
-    e4 = next(ds for ds in sets if ds.name == "E4")
-    q, scores = tune_q(e4, res.params, r)
+    q, scores = tune_q(sets, res.params, r)
     cfg["params"] = {k: float(f"{v:.6g}") for k, v in res.params.as_dict().items()}
     cfg["kf"] = {"q": q, "r": r}
     cfg["fit_info"] = {
@@ -69,7 +68,7 @@ def cmd_fit() -> dict:
         "train": {ds.name: ds.sha for ds in sets},
         "se": {k: float(f"{v:.3g}") for k, v in res.se.items()},
         "train_rmse_open_loop": {k: round(v, 4) for k, v in res.rmse.items()},
-        "q_grid_rmse_h": {f"{k:.0e}": round(v, 4) for k, v in scores.items()},
+        "q_grid_innovation_nll": {f"{k:.0e}": round(v, 4) for k, v in scores.items()},
         "init": {k: float(f"{v:.4g}") for k, v in res.init.as_dict().items()},
     }
     PARAMS_PATH.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
@@ -84,7 +83,7 @@ def cmd_fit() -> dict:
     lines += [f"| {r_['param']} | {r_['value']:.6g} | {r_['std_error']:.3g} |" for r_ in rows]
     lines += [
         "",
-        f"KF: q = {q:.0e} °C²/s (tuned on E4), r = {r} °C²",
+        f"KF: q = {q:.0e} °C²/s (maximum likelihood of the innovations on E1 to E4), r = {r} °C²",
         "",
         "Open-loop training RMSE: " + ", ".join(f"{k} {v:.3f} °C" for k, v in res.rmse.items()),
     ]

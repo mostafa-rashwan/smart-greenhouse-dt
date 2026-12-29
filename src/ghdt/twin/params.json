@@ -7,16 +7,13 @@
     "b": 0.00010497
   },
   "kf": {
-    "q": 1e-06,
+    "q": 0.001,
     "r": 0.09
   },
   "horizon_s": 1800,
   "step_s": 60,
   "forecast": {
     "clear_sky": false,
-    "trend_window_s": 900,
-    "lux_window_s": 300,
-    "max_slope_c_per_h": 2.0,
     "policy_aware": true,
     "rule": {
       "fan_on": 30.0,
@@ -63,7 +60,7 @@
     "pending_timeout_s": 15
   },
   "fit_info": {
-    "date": "2026-12-06T12:18:52+00:00",
+    "date": "2026-12-29T06:37:15+00:00",
     "method": "equation-error init + multi-start soft-L1 output-error (scipy least_squares)",
     "train": {
       "E1": "3ab269b13bcf",
@@ -84,16 +81,16 @@
       "E3": 1.3923,
       "E4": 1.8353
     },
-    "q_grid_rmse_h": {
-      "1e-06": 3.9115,
-      "3e-06": 4.0235,
-      "1e-05": 4.1461,
-      "3e-05": 4.2451,
-      "1e-04": 4.3088,
-      "3e-04": 4.3459,
-      "1e-03": 4.3667,
-      "3e-03": 4.3782,
-      "1e-02": 4.3843
+    "q_grid_innovation_nll": {
+      "1e-06": 4.4684,
+      "3e-06": 2.6195,
+      "1e-05": 0.87,
+      "3e-05": -0.2204,
+      "1e-04": -0.7221,
+      "3e-04": -0.9035,
+      "1e-03": -0.9341,
+      "3e-03": -0.8811,
+      "1e-02": -0.7519
     },
     "init": {
       "tau": 2211.0,

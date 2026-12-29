@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
-from ghdt.calib.fit import Dataset, fit_output_error, load_dataset, simulate_fast
-from ghdt.twin.model import ModelParams
+from ghdt.calib.fit import Dataset, fit_output_error, load_dataset, simulate_fast, tune_q
+from ghdt.twin.model import ModelParams, step_zoh
 
 TRUE = ModelParams(tau=900.0, c_f=3.0, k_h=0.012, g_l=1.5e-4, b=2e-4)
 T0 = 1_781_503_200_000
@@ -51,3 +53,19 @@ def test_calib_loader_refuses_truth(tmp_path) -> None:
     except ValueError:
         return
     raise AssertionError("truth file was accepted")
+
+
+def test_calib_q_matches_the_real_model_error() -> None:
+    """A true temperature that wanders with a known process noise: q is found within half a decade."""
+    q_true, r, p = 1e-3, 0.09, TRUE
+    rng = np.random.default_rng(3)
+    n = 6000
+    zeros = np.zeros(n)
+    t = np.empty(n)
+    t[0] = 20.0
+    for i in range(1, n):
+        t[i] = step_zoh(t[i - 1], 5.0, 0, 0, 18.0, 0.0, p) + rng.normal(0, math.sqrt(q_true * 5.0))
+    ds = Dataset("Q", T0 + np.arange(n, dtype=np.int64) * 5000, t + rng.normal(0, math.sqrt(r), n),
+                 zeros, zeros, np.full(n, 18.0), zeros)
+    q, _ = tune_q([ds], p, r)
+    assert 10**-3.5 <= q <= 10**-2.5

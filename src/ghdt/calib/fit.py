@@ -6,7 +6,8 @@ simulator. Two steps:
   2. Output-error fit: simulate the twin model over each training experiment with the measured inputs
      and minimise (simulated − measured) with scipy `least_squares` (soft-L1 loss, bounds, 5 starts).
 Standard errors come from the Jacobian: cov = s²·(JᵀJ)⁻¹.
-Then the Kalman filter's process noise q is tuned on E4 by minimising the 30-min forecast RMSE.
+Then the Kalman filter's process noise q is chosen by maximum likelihood of the innovations on the training
+runs: the filter should be exactly as unsure about its model as the measurements show it to be.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import least_squares
 
+from ghdt.twin.kf import ScalarKF
 from ghdt.twin.model import ModelParams
 
 NAMES = ("tau", "c_f", "k_h", "g_l", "b")
@@ -184,15 +186,32 @@ def fit_output_error(datasets: list[Dataset], init: ModelParams | None = None, s
     return FitResult(ModelParams(*map(float, theta)), se, per, float(best.cost), init, len(x0s))
 
 
-def tune_q(ds: Dataset, params: ModelParams, r: float, grid: np.ndarray | None = None,
-           h_s: int = 1800) -> tuple[float, dict[float, float]]:
-    """Pick the KF process noise q (log grid 1e-6..1e-2) that minimises rmse_h on `ds`."""
-    from ghdt.calib.evaluate import run_pipeline  # local import: evaluate depends on this module
+def innovation_nll(ds: Dataset, params: ModelParams, q: float, r: float) -> float:
+    """Mean negative log-likelihood of the one-step errors: 0.5 * (ln S + v^2 / S), with S = P + R.
 
+    Too small a q makes the filter overconfident (errors v much larger than S predicts); too large a q makes
+    it follow the sensor noise. Both raise the value.
+    """
+    kf = ScalarKF(params, q=q, r=r)
+    total, n = 0.0, 0
+    for i in range(ds.ts.size):
+        if i:
+            dt = (ds.ts[i] - ds.ts[i - 1]) / 1000.0
+            kf.predict(dt, (ds.fan[i - 1], ds.heater[i - 1], ds.t_out[i - 1], ds.lux[i - 1]))
+        s = kf.P + kf.r
+        v = kf.update(float(ds.temp[i]))
+        if v is not None:
+            total += 0.5 * (math.log(s) + v * v / s)
+            n += 1
+    return total / n
+
+
+def tune_q(
+    datasets: list[Dataset], params: ModelParams, r: float, grid: np.ndarray | None = None
+) -> tuple[float, dict[float, float]]:
+    """Pick the KF process noise q (log grid 1e-6..1e-2) that best explains the innovations of all runs."""
     grid = np.logspace(-6, -2, 9) if grid is None else grid
-    scores: dict[float, float] = {}
-    for q in grid:
-        out = run_pipeline(ds, params, float(q), r, horizons=(h_s,), forecast_every=6)
-        scores[float(q)] = out["rmse_h"][h_s]
-    best_q = min(scores, key=lambda k: (math.inf if math.isnan(scores[k]) else scores[k]))
-    return best_q, scores
+    scores = {
+        float(q): float(np.mean([innovation_nll(ds, params, float(q), r) for ds in datasets])) for q in grid
+    }
+    return min(scores, key=scores.__getitem__), scores
