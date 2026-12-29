@@ -26,7 +26,7 @@ setup: ## Create venv and install ghdt with dev extras
 	@test -f .env || cp .env.example .env
 
 lint: ## ruff check
-	$(PY) -m ruff check src tests
+	$(PY) -m ruff check src tests demo
 
 test: ## Unit + contract tests (offline, < 60 s)
 	$(PY) -m pytest tests/unit tests/contract -q

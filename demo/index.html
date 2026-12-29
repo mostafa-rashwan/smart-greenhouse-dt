@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greenhouse digital twin demo</title>
+<meta name="description" content="Try a simulated greenhouse and the digital twin that forecasts its temperature 30 minutes ahead, in the browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 14V7l6-5 6 5v7z' fill='%231e5631'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Greenhouse digital twin</h1>
+  <p>A simulated greenhouse on a June day, and a twin that forecasts its temperature 30 minutes ahead and switches the
+    devices before it leaves 18 to 30 °C. Try changing who is in control.
+    <a href="https://github.com/mostafa-rashwan/smart-greenhouse-dt">Source code</a></p>
+</header>
+
+<main>
+  <section id="status" class="status loading">
+    <strong id="status-title" role="status">Starting</strong>
+    <span id="status-detail">The first visit takes the longest.</span>
+    <button id="retry" type="button" hidden>Try again</button>
+  </section>
+  <noscript><p>This demo needs JavaScript. The results are also in the repository's README.</p></noscript>
+
+  <div id="app" inert>
+    <section class="readings" aria-label="Current readings">
+      <div><span>Temperature</span><strong id="r-temp">–</strong></div>
+      <div><span>In 30 minutes</span><strong id="r-next">–</strong></div>
+      <div><span>Outside</span><strong id="r-out">–</strong></div>
+      <div><span>Humidity</span><strong id="r-hum">–</strong></div>
+      <div><span>Soil moisture</span><strong id="r-soil">–</strong></div>
+      <div><span>Light</span><strong id="r-lux">–</strong></div>
+    </section>
+
+    <section class="panel wide">
+      <h2>Temperature</h2>
+      <ul class="legend">
+        <li><i class="measured"></i>Measured</li>
+        <li><i class="earlier"></i>Forecast from 30 min earlier</li>
+        <li><i class="next"></i>Next 30 min</li>
+        <li><i class="band"></i>Target, 18 to 30 °C</li>
+      </ul>
+      <div class="chart" id="chart"></div>
+      <p class="note" id="score"></p>
+      <div class="run">
+        <button id="play" type="button">Pause</button>
+        <label>Speed
+          <select id="speed">
+            <option value="60">1 min per second</option>
+            <option value="300" selected>5 min per second</option>
+          </select>
+        </label>
+        <button id="restart" type="button">Start the day again</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Control</h2>
+      <fieldset id="modes">
+        <legend>Who is in control?</legend>
+        <label><input type="radio" name="mode" value="twin"> Twin: acts on the forecast</label>
+        <label><input type="radio" name="mode" value="rule"> Edge rules: react to the current temperature</label>
+        <label><input type="radio" name="mode" value="manual"> You: use the switches below</label>
+      </fieldset>
+      <fieldset id="devices">
+        <legend>Devices</legend>
+        <label><input type="checkbox" data-device="fan"> Fan</label>
+        <label><input type="checkbox" data-device="heater"> Heater</label>
+        <label><input type="checkbox" data-device="pump"> Water pump</label>
+        <label><input type="checkbox" data-device="grow"> Grow light at 80 %</label>
+      </fieldset>
+      <p class="note">Switching a device yourself puts you in control. The edge's safety rules still apply: for example,
+        the pump stops after 30 seconds and the heater never runs with the fan.</p>
+    </section>
+
+    <section class="panel">
+      <h2>What if?</h2>
+      <p class="note">Ask the twin before touching the greenhouse.</p>
+      <form id="whatif">
+        <label><input type="checkbox" name="fan"> Fan on</label>
+        <label><input type="checkbox" name="heater"> Heater on</label>
+        <label><input type="checkbox" name="grow"> Grow light at 80 %</label>
+        <label>For
+          <select name="h_s">
+            <option value="900">15 minutes</option>
+            <option value="1800" selected>30 minutes</option>
+            <option value="3600">60 minutes</option>
+          </select>
+        </label>
+        <button type="submit">Ask the twin</button>
+      </form>
+      <p id="whatif-text" aria-live="polite">No question asked yet.</p>
+      <ul class="legend" id="whatif-legend" hidden>
+        <li><i class="scenario"></i>With your choice</li>
+        <li><i class="baseline"></i>Devices stay as they are</li>
+      </ul>
+      <div class="chart" id="whatif-chart"></div>
+    </section>
+
+    <section class="panel">
+      <h2>What happened</h2>
+      <ol id="events"></ol>
+    </section>
+
+    <details class="panel wide">
+      <summary>Last hour as a table</summary>
+      <table>
+        <thead><tr><th>Time</th><th>Measured (°C)</th><th>Forecast made 30 min earlier (°C)</th></tr></thead>
+        <tbody id="table"></tbody>
+      </table>
+    </details>
+  </div>
+</main>
+
+<footer>
+  <p>All readings are simulated; there is no physical greenhouse. The page runs the project's own Python code in your
+    browser. It leaves out the parts that need a server: MQTT, InfluxDB, Grafana and the Node-RED dashboard.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
