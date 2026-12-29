@@ -21,11 +21,12 @@ body += """
 </ul>
 <h2>الأرقام اللي تقولها في المناقشة</h2>
 """ + table(["إيه", "النتيجة", "معناها"], [
-    ["Live 30-min forecast RMSE (rule mode)", "0.785 °C", "هدفنا أقل من 1.0 °C، وحققناه"],
-    ["Live 30-min forecast RMSE (twin mode)", "1.227 °C", "ما حققناش الهدف، والسبب إن الـ model بسيط ومش بيتوقع تسخين الـ heater كويس"],
-    ["Degree-minutes برة 18 إلى 30 °C (48 ساعة)", "7857 / 931 / 109", "من غير تحكم / rules / twin: الـ twin أحسن بكتير"],
-    ["Fan + heater switches", "62 ← 30", "الـ twin بيبدّل أقل من الـ rules"],
-    ["Latency (محلي)", "24.0 / 27.5 ms", "telemetry ← prediction / command ← state"],
+    ["Live 30-min forecast RMSE (rule mode)", "0.79 °C", "هدفنا أقل من 1.0 °C، وحققناه"],
+    ["Live 30-min forecast RMSE (twin mode)", "1.00 °C", "1.003 بالظبط، يعني فوق الهدف بشعرة. السبب إن الـ model بسيط ومش بيتوقع تسخين الـ heater كويس"],
+    ["متوسط 10 أيام جديدة (rule / twin)", "0.73 / 1.02 °C", "لو افترضنا إن الحرارة مش هتتغير الخطأ 1.07 / 1.12: الـ twin أحسن بحوالي 32% في rule و9% بس في twin"],
+    ["Degree-minutes برة 18 إلى 30 °C (48 ساعة)", "7857 / 931 / 91", "من غير تحكم / rules / twin: الـ twin أحسن بكتير"],
+    ["Fan + heater switches", "62 ← 46", "الـ twin بيبدّل أقل من الـ rules، بس بيشغّل الـ heater أكتر (1.18 ← 3.64 ساعة)"],
+    ["Latency (محلي)", "25.6 / 27.0 ms", "telemetry ← prediction / command ← state"],
     ["Latency (Wokwi عن طريق HiveMQ)", "2525 ms متوسط", "command ← state، والأقصى 7719 ms"],
 ]) + """
 <div class="note"><b>مهم تقوله بصراحة:</b> الـ RMSE مقاس على صوبة محاكاة، يعني بيثبت جودة الـ model والـ identification، مش مطابقة صوبة حقيقية.</div>
@@ -33,7 +34,7 @@ body += """
 <h1>2. المكونات وإزاي بتتكلم مع بعض</h1>
 """ + fig("dataflow.png", "شكل 1: مسار البيانات بين المكونات") + """
 <p>كل المكونات بتتكلم عن طريق <b>MQTT</b> (publish / subscribe). كل topic اسمه بالشكل ده:
-""" + C("course/&lt;TEAM_ID&gt;/greenhouse/...") + """ و TEAM_ID بتاعنا في ملف <code>.env</code> (قيمته <code>gh-ae4532</code>).</p>
+""" + C("course/&lt;TEAM_ID&gt;/greenhouse/...") + """ و TEAM_ID بتاعك في ملف <code>.env</code> (اختار قيمة خاصة بيك زي <code>gh-x7k2q</code>).</p>
 """ + table(["المكوّن", "بيعمل إيه", "تشغّله إزاي"], [
     ["Truth plant (<code>ghdt.plant</code>)", "الصوبة الوهمية: physics + طقس + حساسات فيها noise", "جزء من <code>ghdt-sim</code>"],
     ["Edge / ESP32 (<code>ghdt.edge</code> أو firmware في Wokwi)", "بياخد قراءة كل 5 ثواني، بيطبق الـ rules والـ safety، وبينفذ الأوامر", "<code>ghdt-sim</code> (Python) أو Wokwi (firmware حقيقي)"],
@@ -50,7 +51,7 @@ body += """
 <ul>
 <li>Docker Desktop شغال (اتأكد بـ <code>docker info</code>).</li>
 <li>Git Bash مفتوح جوه فولدر المشروع.</li>
-<li>الملف <code>.env</code> موجود وفيه <code>TEAM_ID=gh-ae4532</code>.</li>
+<li>الملف <code>.env</code> موجود وفيه <code>TEAM_ID=gh-x7k2q</code>.</li>
 <li>أول مرة بس: <code>make setup</code> (بيعمل venv ويسطّب المكتبات).</li>
 </ul>
 <h2>تشغيل الـ demo العادي (الأسهل)</h2>
@@ -87,7 +88,7 @@ make demo    # بيشغّل sim + twin + recorder بسرعة 10x في twin mode 
 """ + table(["المشكلة", "الحل"], [
     ["<code>make up</code> بيفشل: Cannot connect to the Docker daemon", "شغّل Docker Desktop واستنى لحد ما يقول running"],
     ["Port مشغول (1883 / 8086 / 3000 / 1880)", "فيه broker أو Grafana تاني شغال: وقفه أو <code>make down</code>"],
-    ["Grafana: No data", "اختار Last 1 hour، وتأكد إن <code>make demo</code> شغال، وإن متغير team = gh-ae4532"],
+    ["Grafana: No data", "اختار Last 1 hour، وتأكد إن <code>make demo</code> شغال، وإن متغير team = gh-x7k2q"],
     ["Node-RED فاضي أو الـ topics غلط", "<code>make flows</code> ثم <code>docker compose restart nodered</code>"],
     ["مفيش predictions", "الـ twin وقع: بص على <code>data/runs/demo-*/twin.log</code> وشغّل <code>make twin</code>"],
     ["TWIN_OFFLINE بيتكرر", "الـ twin واقف أو TEAM_ID مختلف: شغّله بنفس <code>.env</code>"],
@@ -99,6 +100,7 @@ make demo    # بيشغّل sim + twin + recorder بسرعة 10x في twin mode 
 
 <h2>4.1 صفحة Live (القراءات الحية)</h2>
 """ + table(["Widget", "معناه"], [
+    ["Data status", "وقت آخر قراءة ومصدرها (محاكاة ولا حساسات حقيقية). لو مفيش قراءات جديدة لمدة 20 ثانية بيقول إن القيم قديمة"],
     ["Gauge: Temperature", "الحرارة جوه الصوبة (من حساس DHT22 الداخلي) بالدرجة المئوية"],
     ["Gauge: Humidity", "الرطوبة النسبية جوه الصوبة %"],
     ["Gauge: Soil", "رطوبة التربة % (محسوبة من قراءة الـ ADC: 3000 = جاف تمامًا، 1200 = مبلول تمامًا)"],
@@ -123,9 +125,9 @@ make demo    # بيشغّل sim + twin + recorder بسرعة 10x في twin mode 
 <h2>4.3 صفحة Twin (عقل النظام)</h2>
 """ + table(["Widget", "معناه"], [
     ["Chart: Temperature measured vs twin", "الحرارة المقاسة (نقط) جنب تقدير الـ twin بعد الـ Kalman filter (خط): كل ما قربوا من بعض يبقى الـ twin دقيق"],
-    ["Chart: Forecast trajectory (next 30 min)", "منحنى التوقع للـ 30 دقيقة الجاية"],
-    ["Text: T +30 min", "الحرارة المتوقعة بعد 30 دقيقة لو الوضع كمل زي ما هو"],
-    ["Text: T +30 min (do nothing)", "الحرارة المتوقعة بعد 30 دقيقة لو <b>كل الأجهزة اتقفلت</b>. ده المتغير اللي الـ controller بيقرر على أساسه"],
+    ["Chart: Forecast for the next 30 min", "منحنى التوقع للـ 30 دقيقة الجاية"],
+    ["Text: T +30 min", "الحرارة المتوقعة بعد 30 دقيقة مع قرارات الـ controller الشغال (في manual: الأجهزة زي ما هي)"],
+    ["Text: T +30 min, all off", "الحرارة المتوقعة بعد 30 دقيقة لو <b>كل الأجهزة اتقفلت</b>. ده المتغير اللي الـ controller بيقرر على أساسه"],
     ["Text: RMSE 1-step", "متوسط خطأ التوقع لخطوة واحدة (5 ثواني): كل ما قل يبقى أحسن"],
     ["Text: RMSE 30-min", "خطأ التوقع الحقيقي بعد 30 دقيقة (بيتحسب لما التوقع القديم يوصل لوقته). الهدف أقل من 1.0 °C"],
     ["Text: Last decision", "آخر قرار للـ twin وسببه، مثلًا <code>fan: T_off(+30m)=32.0 &gt; 29.0</code> يعني \"لو مفيش حاجة اتعملت الحرارة هتبقى 32 والحد 29 فشغّلت الـ fan\""],
@@ -155,11 +157,11 @@ make demo    # بيشغّل sim + twin + recorder بسرعة 10x في twin mode 
 ]) + """
 
 <h1 class="new">5. Grafana: كل Panel</h1>
-<p>الرابط: <code>http://localhost:3000</code> ← Dashboards ← Greenhouse ← <b>Greenhouse Digital Twin</b> (uid: <code>greenhouse-dt</code>).
-خلّي الوقت <b>Last 1 hour</b> والـ refresh 5s، ومتغير <b>team</b> = <code>gh-ae4532</code>.</p>
+<p>الرابط: <code>http://localhost:3000</code> ← Dashboards ← Greenhouse ← <b>Greenhouse Digital Twin (simulated data)</b> (uid: <code>greenhouse-dt</code>).
+خلّي الوقت <b>Last 1 hour</b> والـ refresh 5s، ومتغير <b>team</b> = الـ TEAM_ID بتاعك.</p>
 """ + fig("grafana_dashboard.png", "شكل 2: الـ dashboard من Grafana وإحنا شغالين") + table(["Panel", "معناه"], [
     ["Temperature: measured vs twin", "الأزرق: تقدير الـ twin (Kalman). الرمادي: قراءات DHT22 الخام. قريبين جدًا = الـ twin كويس"],
-    ["RMSE now (1-step)", "خطأ التوقع لخطوة واحدة. الأخضر معناه كويس (مثلًا 0.24 °C)"],
+    ["RMSE now (1-step)", "خطأ التوقع لخطوة واحدة. الأخضر معناه كويس (مثلًا 0.17 °C)"],
     ["RMSE over time", "تطوّر الخطأ مع الوقت. الهدف للـ 30-min أقل من 1.0 °C"],
     ["Humidity", "الرطوبة جوه (hum) وبره (h_out)"],
     ["Soil moisture", "رطوبة التربة %"],
@@ -168,7 +170,7 @@ make demo    # بيشغّل sim + twin + recorder بسرعة 10x في twin mode 
     ["Actuators", "state-timeline: إمتى كان كل جهاز شغال (fan, heater, pump, grow)"],
     ["Mode / fallback", "state-timeline: الوضع (manual / rule / twin) وهل كان في fallback"],
     ["Alarms (latest 50)", "جدول آخر 50 إنذار"],
-    ["30-min forecast: current actuators vs do nothing", "المنحنيين: توقع بالأجهزة الحالية، وتوقع لو كله اتقفل"],
+    ["30-min forecast: expected vs everything off", "المنحنيين: التوقع مع الـ controller الشغال، والتوقع لو كله اتقفل"],
 ]) + """
 
 <h1 class="new">6. جرّب بنفسك (سيناريو كامل 10 دقايق)</h1>

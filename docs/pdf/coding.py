@@ -319,22 +319,24 @@ body += P("<b>F</b> = the 30-minute forecast <i>with everything off</i> (\"where
           "<b>F</b> = توقع الـ 30 دقيقة <i>لو كل الأجهزة مقفولة</i> (\"هنبقى فين لو معملناش حاجة؟\"). الـ rule controller بيتحرك بعد ما الحرارة تعدّي الحد بالفعل؛ ده بيتحرك <b>بدري</b>. "
           "<b>Dwell time</b> = أقل مدة بين تغييرين لنفس الجهاز علشان ميفصلش ويوصل. جملة الـ <i>reason</i> هي اللي بتشوفها \"Last decision\" في Node-RED.")
 body += "<h2>6.5 <code>engine.py</code>: <code>on_telemetry</code></h2>"
-body += code('''if (self.last_ts is not None and ts <= self.last_ts) or seq in self.recent_seq:
-    return None, [], []                        # 1. drop duplicates / out-of-order
+body += code('''if self.last_ts is not None and ts <= self.last_ts:
+    if self.last_ts - ts < RESTART_MS:
+        return None, [], []                    # 1. drop duplicates / out-of-order
+    self.reset()                               #    clock jumped back > 60 s: the device restarted
 ...
 self.kf.predict(dt, self.prev_inputs); innov = self.kf.update(temp)          # 2. Kalman
 traj_off = forecast(t_est, ts, {}, self.est, self.p, ..., lux_offset=-grow_lux)
 f_off = traj_off[-1][1]                                                      # 3. forecast, all off
-if twin_active:
+if twin_active and self.pending is None:         # 5. one command at a time
     desired, reasons = self.ctrl.decide(ts, t_est, f_off, soil, lux_natural, hour, self.known_act)
     diff = {k: v for k, v in desired.items() if v != self.known_act.get(k)}
-    if diff and self.pending is None:                                        # 5. one command at a time
+    if diff:
         cmd = {"v": 1, "id": new_id("tw"), "src": "twin", "ts": ts, "set": diff, "decision": decision}''')
-body += P("For each telemetry sample the engine: (1) rejects duplicates, (2) runs the Kalman filter, (3) forecasts 30 minutes twice (everything off, and the expected course), "
+body += P("For each telemetry sample the engine: (1) rejects duplicates (and starts again if the clock jumps back more than 60 s, because the device restarted), (2) runs the Kalman filter, (3) forecasts 30 minutes twice (everything off, and the expected course), "
           "(4) scores forecasts issued 30 minutes ago against the measurement that finally arrived (<b>matured-forecast ledger</b> → <code>rmse_h</code>, the honest 30-min score), "
           "(5) in twin mode asks the controller and sends a command <b>only when it differs from the edge's real state and no command is pending</b>, (6) raises "
           "<code>FORECAST_OVERHEAT</code> / <code>FORECAST_FROST</code>. It contains no MQTT, so the same class runs live, in offline experiments and in unit tests.",
-          "لكل telemetry الـ engine بيعمل: (1) يرفض المكرر، (2) يشغّل Kalman، (3) يتوقع 30 دقيقة مرتين (كله مقفول، والمسار المتوقع)، (4) يقيّم التوقعات اللي اتعملت من 30 دقيقة "
+          "لكل telemetry الـ engine بيعمل: (1) يرفض المكرر (ولو الساعة رجعت أكتر من 60 ثانية يبدأ من جديد لأن الجهاز عمل restart)، (2) يشغّل Kalman، (3) يتوقع 30 دقيقة مرتين (كله مقفول، والمسار المتوقع)، (4) يقيّم التوقعات اللي اتعملت من 30 دقيقة "
           "قصاد القراءة اللي وصلت أخيرًا (<b>matured-forecast ledger</b> ← <code>rmse_h</code>، وده التقييم الأمين)، (5) في twin mode يسأل الـ controller ويبعت أمر <b>بس لو مختلف "
           "عن حالة الـ edge الفعلية ومفيش أمر معلّق</b>، (6) يرفع <code>FORECAST_OVERHEAT</code> و <code>FORECAST_FROST</code>. مفيش MQTT جواه، فنفس الـ class بيشتغل live وفي التجارب وفي الـ unit tests.")
 body += "<h2>6.6 <code>whatif.py</code></h2>"
@@ -358,19 +360,19 @@ body += P("<code>RollingRMSE</code> keeps the last 720 errors (one hour) in a bo
 body += "<h1 class='new'>7. Calibration, recorder, experiments · المعايرة والتسجيل والتجارب</h1>"
 body += P("<b>Calibration</b> (<code>calib/fit.py</code>): the twin learns the greenhouse from telemetry only. Step 1: linear least squares on smoothed dT/dt for a first guess. "
           "Step 2: <b>output-error fit</b>: simulate the model over each training experiment with the measured inputs and minimise (simulated − measured) with "
-          "<code>scipy.optimize.least_squares</code> (soft-L1 loss, bounds, 5 random starts). Standard errors come from the Jacobian. Then the Kalman <code>q</code> is tuned on E4. "
+          "<code>scipy.optimize.least_squares</code> (soft-L1 loss, bounds, 5 random starts). Standard errors come from the Jacobian. Then the Kalman <code>q</code> is chosen on E1 to E4 as the value that makes the one-step errors most likely (innovation likelihood). "
           "<code>calib/experiments.py</code> generates the datasets E1 to E6 (free response, heater steps, fan steps, random excitation, closed loop) and is the only calib module allowed to drive the plant.",
           "<b>المعايرة</b> (<code>calib/fit.py</code>): الـ twin بيتعلّم من الـ telemetry بس. خطوة 1: least squares خطي على dT/dt بعد تنعيمه لتخمين أولي. خطوة 2: <b>output-error fit</b>: "
           "بنشغّل الـ model على كل تجربة بالمدخلات المقاسة ونقلّل (المحاكى − المقاس) بـ <code>scipy.optimize.least_squares</code> (soft-L1 وحدود و5 بدايات عشوائية). "
-          "الـ standard errors من الـ Jacobian. بعدين نظبط الـ Kalman <code>q</code> على E4. <code>calib/experiments.py</code> بيولّد الـ datasets من E1 لـ E6 وهو الوحيد المسموح له يشغّل الـ plant.")
+          "الـ standard errors من الـ Jacobian. بعدين نختار الـ Kalman <code>q</code> على E1 لـ E4: القيمة اللي بتخلي أخطاء الخطوة الواحدة أكثر احتمالًا (innovation likelihood). <code>calib/experiments.py</code> بيولّد الـ datasets من E1 لـ E6 وهو الوحيد المسموح له يشغّل الـ plant.")
 body += P("<b>Recorder</b>: subscribes to <code>course/&lt;team&gt;/greenhouse/#</code> and routes each message to an InfluxDB measurement (point time = message <code>ts</code>; null values skipped, never written as 0; "
           "actuators as integers; continuous values always floats so a field never changes type) and to a per-topic CSV. A bad payload is logged and counted, never fatal.",
           "<b>Recorder</b>: بيعمل subscribe على كل الـ topics ويوزّع كل رسالة على measurement في InfluxDB (وقت النقطة = <code>ts</code>؛ الـ null بيتتخطى ومبيتكتبش 0؛ الأجهزة أرقام صحيحة؛ "
           "القيم المستمرة دايمًا float علشان الـ field ميغيّرش نوعه) وعلى CSV لكل topic. الـ payload الغلط بيتسجل ويتعدّ ومبيوقفش البرنامج.")
 body += P("<b>Experiments</b>: <code>closed_loop.py</code> wires plant + edge + twin in one process (no MQTT) so 48 simulated hours run in minutes. X1 = no control, X2 = edge rules, X3 = twin, "
-          "same weather. KPIs: degree-minutes outside 18 to 30 °C (7857 / 931 / 109), switches, ON-hours, soil below 35 %. W1 to W3 are what-if checks; W3 breaks the fan in the plant so the twin's error grows.",
+          "same weather. KPIs: degree-minutes outside 18 to 30 °C (7857 / 931 / 91), switches, ON-hours, soil below 35 %. W1 to W3 are what-if checks; W3 breaks the fan in the plant so the twin's error grows.",
           "<b>التجارب</b>: <code>closed_loop.py</code> بيوصّل plant + edge + twin في برنامج واحد (من غير MQTT) فـ 48 ساعة محاكاة بتخلص في دقايق. X1 = من غير تحكم، X2 = rules، X3 = twin، بنفس الطقس. "
-          "الـ KPIs: degree-minutes برة 18 إلى 30 (7857 / 931 / 109) وعدد التبديلات وساعات التشغيل وتربة أقل من 35%. W1 لـ W3 اختبارات what-if؛ W3 بيعطّل الـ fan في الـ plant فخطأ الـ twin بيزيد.")
+          "الـ KPIs: degree-minutes برة 18 إلى 30 (7857 / 931 / 91) وعدد التبديلات وساعات التشغيل وتربة أقل من 35%. W1 لـ W3 اختبارات what-if؛ W3 بيعطّل الـ fan في الـ plant فخطأ الـ twin بيزيد.")
 
 # ------------------------------------------------------------------ 8. firmware
 body += "<h1 class='new'>8. ESP32 firmware · الـ firmware (C++ / Arduino)</h1>"
@@ -439,7 +441,7 @@ body += "<h2>8.2 <code>net.cpp</code>: Wi-Fi, NTP, MQTT</h2>"
 body += code('''WiFi.mode(WIFI_STA);
 WiFi.begin(WIFI_SSID, WIFI_PASS, WIFI_CHANNEL);        // "Wokwi-GUEST", channel 6
 mqtt.setServer(MQTT_HOST, MQTT_PORT);                  // broker.hivemq.com : 1883
-mqtt.setBufferSize(1024);                              // default 256 B is too small for our JSON
+mqtt.setBufferSize(MQTT_BUFFER_BYTES);                 // 2048 B; the default is 256 B
 mqtt.setKeepAlive(30);
 ...
 if (!mqtt.connect(clientId, nullptr, nullptr, willTopic, 1, true, will)) { ... }   // will: qos 1, retained
@@ -447,10 +449,10 @@ mqtt.subscribe(netTopic("cmd"), 1);
 mqtt.subscribe(netTopic("twin/predict"), 0);''')
 body += P("The ESP32 joins Wi-Fi as a station (<code>WIFI_STA</code>), syncs the clock with <b>NTP</b> (needed for the <code>ts</code> in every message), then connects to MQTT with a retained "
           "<b>last will</b> on <code>status</code>. It subscribes to <code>cmd</code> with QoS 1 (commands must not be lost) and to <code>twin/predict</code> with QoS 0. "
-          "The buffer is enlarged because the default 256 bytes cannot hold our JSON.",
+          "The buffer is 2048 bytes because a twin forecast can reach about 1300 bytes, and the library drops messages that do not fit.",
           "الـ ESP32 بيدخل الـ Wi-Fi كـ station (<code>WIFI_STA</code>)، بيظبط الساعة بـ <b>NTP</b> (لازم علشان الـ <code>ts</code> في كل رسالة)، وبعدين بيتصل بـ MQTT ومعاه <b>last will</b> retained "
-          "على <code>status</code>. بيعمل subscribe على <code>cmd</code> بـ QoS 1 (الأوامر مينفعش تضيع) وعلى <code>twin/predict</code> بـ QoS 0. الـ buffer اتكبّر لأن الـ 256 byte الافتراضية "
-          "مش بتكفي الـ JSON.")
+          "على <code>status</code>. بيعمل subscribe على <code>cmd</code> بـ QoS 1 (الأوامر مينفعش تضيع) وعلى <code>twin/predict</code> بـ QoS 0. الـ buffer بقى 2048 byte لأن رسالة التوقع "
+          "ممكن توصل 1300 byte، والمكتبة بترمي أي رسالة أكبر من الـ buffer.")
 body += "<h2>8.3 Pins, ADC, PWM, I2C: see the Hardware PDF · الـ pins والـ ADC والـ PWM في ملف الـ Hardware</h2>"
 
 # ------------------------------------------------------------------ 9. instructor mapping
