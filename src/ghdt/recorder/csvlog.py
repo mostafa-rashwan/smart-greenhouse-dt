@@ -3,7 +3,8 @@
 Why: a plain-file copy of everything on the bus, independent of InfluxDB, for the report figures and
 for debugging. Nested objects are flattened (`act.fan` -> `act_fan`); lists and other objects (e.g.
 `traj`, `decision`) are stored as compact JSON text. The column set is fixed by the first message of
-each topic; later unknown keys are dropped, missing ones left empty.
+each topic, except for `cmd` and `state`: their optional parts are often missing from the first message, so
+those columns are always present.
 """
 
 from __future__ import annotations
@@ -14,6 +15,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+OPTIONAL_COLUMNS = {
+    "cmd": ("mode", "set", "decision"),
+    "state": ("last_cmd_id", "last_cmd_accepted", "last_cmd_reason"),
+}
 
 
 def flatten(msg: dict) -> dict:
@@ -43,8 +48,9 @@ class CsvLog:
         """Append one row to the topic's CSV."""
         row = flatten(msg)
         if name not in self._files:
+            columns = list(dict.fromkeys([*row, *OPTIONAL_COLUMNS.get(name, ())]))
             f = (self.dir / f"{name.replace('/', '_')}.csv").open("w", newline="", encoding="utf-8")
-            w = csv.DictWriter(f, fieldnames=list(row.keys()), extrasaction="ignore")
+            w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
             w.writeheader()
             self._files[name] = (f, w)
         f, w = self._files[name]

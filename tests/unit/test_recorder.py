@@ -101,6 +101,29 @@ class FakeSink:
         self.points.append(pt)
 
 
+def test_command_acknowledgements_reach_the_csv(tmp_path):
+    """The first state after boot has `last_cmd: null`; later acknowledgements must still be recorded."""
+    log = CsvLog(base=tmp_path)
+    log.write("state", {**load("state"), "last_cmd": None})
+    log.write("state", load("state"))
+    log.write("cmd", load("cmd"))
+    log.write("cmd", {"v": 1, "id": "dash-2", "src": "dashboard", "ts": 1, "mode": "twin"})
+    log.close()
+    states = list(csv.DictReader((log.dir / "state.csv").open(encoding="utf-8")))
+    assert states[1]["last_cmd_id"] == "dash-8f3a2c" and states[1]["last_cmd_accepted"] == "True"
+    cmds = list(csv.DictReader((log.dir / "cmd.csv").open(encoding="utf-8")))
+    assert cmds[1]["mode"] == "twin"
+
+
+def test_unknown_topic_is_not_used_as_a_file_name(tmp_path):
+    log = CsvLog(base=tmp_path)
+    rec = Recorder(Settings.load(env_file=None), None, log)
+    rec.handle(f"{rec.topics.prefix}/what?:now", b'{"v": 1, "ts": 1}')
+    log.close()
+    assert rec.counts["unknown topic"] == 1
+    assert list(log.dir.iterdir()) == []
+
+
 def test_recorder_never_crashes_and_writes_csv(tmp_path):
     s = Settings.load(env_file=None)
     sink, log = FakeSink(), CsvLog(base=tmp_path)

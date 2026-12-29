@@ -33,14 +33,18 @@ class Recorder:
     def __init__(self, settings: Settings, influx: InfluxSink | None, csvlog: CsvLog | None) -> None:
         self.settings = settings
         self.topics = Topics(settings.team_id)
+        self.known_topics = set(self.topics.all().values())
         self.influx = influx
         self.csv = csvlog
         self.counts: Counter[str] = Counter()
 
     def handle(self, topic: str, raw: bytes) -> None:
         """Record one message; errors are counted under `bad`."""
+        if topic not in self.known_topics:  # the subscription is a wildcard and topics become file names
+            self.counts["unknown topic"] += 1
+            return
         prefix = self.topics.prefix
-        suffix = topic[len(prefix) + 1 :] if topic.startswith(prefix + "/") else topic
+        suffix = topic[len(prefix) + 1 :]
         try:
             msg = json.loads(raw)
             if not isinstance(msg, dict):
