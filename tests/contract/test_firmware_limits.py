@@ -1,7 +1,7 @@
 """The firmware's MQTT buffer must hold every message it subscribes to.
 
-PubSubClient drops larger packets without an error. `twin/predict` is the edge watchdog's heartbeat, so a dropped
-one puts the real firmware into TWIN_OFFLINE fallback although the twin is running.
+PubSubClient drops larger packets without an error. `twin/predict` is the edge watchdog's heartbeat, so a
+dropped one puts the real firmware into TWIN_OFFLINE fallback although the twin is running.
 """
 
 from __future__ import annotations
@@ -30,5 +30,6 @@ def test_largest_predict_fits_the_firmware_buffer() -> None:
         plant.step(5.0, edge.actuators)
         predict, _, _ = engine.on_telemetry(edge.on_sample(plant.read_sensors())[0])
     predict["decision"] = {"fan": 0, "heater": 0, "pump": 1, "grow": 80, "reason": WORST_REASON}
-    size = len(json.dumps(predict, separators=(",", ":"))) + len(Topics("gh-xxxxxx").predict) + PUBSUB_OVERHEAD
+    payload = json.dumps(predict, separators=(",", ":"))
+    size = len(payload) + len(Topics("gh-xxxxxx").predict) + PUBSUB_OVERHEAD
     assert size <= buffer, f"twin/predict needs {size} bytes, firmware buffer is {buffer}"
