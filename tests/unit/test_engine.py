@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import random
+
+import pytest
 
 from ghdt.common.schemas import validate
 from ghdt.twin.engine import TwinEngine
@@ -158,6 +161,15 @@ def test_forecast_alarms_rate_limited():
     assert all(b - a >= 600_000 for a, b in zip(ts, ts[1:], strict=False))
     for a in frost:
         validate("alarm", a)
+
+
+def test_whatif_grow_light_warms_the_scenario():
+    eng = TwinEngine()
+    drive(eng, "manual", n=50, hot=False)
+    res = eng.whatif({"v": 1, "id": "wi-02", "h_s": 1800, "act": {"grow": 80}, "t_out": None, "lux": None})
+    p, lamp_klux = eng.p, 6.4
+    expected = p.g_l * lamp_klux * p.tau * (1 - math.exp(-1800 / p.tau))  # step response of the model
+    assert res["t_end"] - res["baseline_t_end"] == pytest.approx(expected, abs=0.01)
 
 
 def test_whatif_does_not_change_state():

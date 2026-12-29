@@ -23,6 +23,8 @@ from ghdt.twin.model import ModelParams, step_zoh
 TREND_WINDOW_MS = 15 * 60_000
 LUX_WINDOW_MS = 5 * 60_000
 MAX_SLOPE_PER_S = 2.0 / 3600.0
+# Light the grow lamp adds at 100 % duty, as seen by the BH1750 (device spec, section 6.1 sensor table).
+GROW_LUX_FULL = 8000.0
 
 
 def sun_shape(ts_ms: int) -> float:
@@ -143,7 +145,7 @@ def forecast_policy(
     policy: Policy,
     h_s: int = 1800,
     step_s: int = 60,
-    grow_lux_full: float = 8000.0,
+    grow_lux_full: float = GROW_LUX_FULL,
 ) -> list[list[float]]:
     """Like `forecast`, but `policy` may switch fan/heater/grow at the start of every step.
 

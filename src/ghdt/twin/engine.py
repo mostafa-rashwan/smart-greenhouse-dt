@@ -28,15 +28,12 @@ from pathlib import Path
 from ghdt.common.ids import new_id
 from ghdt.common.schemas import validate
 from ghdt.twin.controller import PredictiveController
-from ghdt.twin.forecast import ExogenousEstimator, forecast, forecast_policy, rule_policy
+from ghdt.twin.forecast import GROW_LUX_FULL, ExogenousEstimator, forecast, forecast_policy, rule_policy
 from ghdt.twin.kf import ScalarKF
 from ghdt.twin.metrics import MaturedForecastLedger, RollingRMSE
 from ghdt.twin.model import PARAMS_PATH, ModelParams, load_config, step_zoh
 from ghdt.twin.whatif import Snapshot, run_whatif
 
-# Light the grow lamp adds at 100 % duty, as seen by the BH1750 (device spec, section 6.1 sensor table).
-# Used to remove the lamp's own light from the "all off" forecast and from the grow-light decision.
-GROW_LUX_FULL = 8000.0
 ACT_KEYS = ("fan", "heater", "pump", "grow")
 RESTART_MS = 60_000  # a sample older than the last one by more than this means the time line restarted
 
