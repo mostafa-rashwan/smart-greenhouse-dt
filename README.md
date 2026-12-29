@@ -13,6 +13,9 @@ compiles, but it has only been run in the Wokwi simulator, never on a board.
 *The Twin page during a simulated day: the measured temperature, the twin's estimate, the forecast it made 30 minutes
 earlier, and the next 30 minutes.*
 
+**[Try it in your browser](https://mostafa-rashwan.github.io/smart-greenhouse-dt/demo/).** Nothing to install: the page
+runs this repository's Python code for the greenhouse, the edge and the twin. It leaves out MQTT and the dashboards.
+
 ## How it works
 
 - **Greenhouse simulator** (`ghdt.plant`): two thermal masses, humidity, soil moisture, clouds and sensor noise. The
@@ -47,6 +50,9 @@ experiments (`make experiments`). `make help` lists every command.
 Set your own `TEAM_ID` in `.env` before using the Wokwi mode: it goes through a public MQTT broker, where anyone who
 knows the ID can read the data and send commands. The local services have no login, or use the default passwords from
 `.env.example`, so their ports are open on your own computer only.
+
+To run the browser demo locally, serve the repository root with `python -m http.server 8000` and open
+<http://localhost:8000/demo/>. It needs internet access, because Python for the browser (Pyodide) comes from a CDN.
 
 ## Run modes
 
@@ -104,7 +110,7 @@ run with the firmware in Wokwi, through a public broker, took 2.5 s for a comman
 
 ## Tests
 
-`make test` runs 170 unit and contract tests offline in about 20 seconds. `make test-int` runs 9 more against the Docker
+`make test` runs 176 unit and contract tests offline in about 20 seconds. `make test-int` runs 9 more against the Docker
 services; one of them needs the firmware running in Wokwi and is skipped otherwise. `make fw-build` compiles the firmware
 (the first run downloads the ESP32 toolchain).
 
@@ -123,6 +129,7 @@ services; one of them needs the firmware running in Wokwi and is skipped otherwi
 | `nodered/`, `grafana/`, `mosquitto/`, `docker/`, `docker-compose.yml` | services and dashboards |
 | `report/` | chapters, figures, tables, schematic and diagram generators |
 | `docs/` | `TASKS.md` (spec), `PLAN.md`, `NOTES.md` (decisions and verify logs), `RUNBOOK.md` (defence day) |
+| `demo/` | browser demo (static page, runs the Python code with Pyodide) |
 | `tests/` | unit, contract and integration tests |
 
 ## Credits

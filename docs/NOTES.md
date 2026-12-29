@@ -385,3 +385,11 @@ Verify: unit + contract 170 passed; integration 8 passed, 1 skipped (Wokwi); `ma
 ## Study material removed (2026-12-29)
 - `docs/pdf/`, `report/qa.md` and `report/slides_outline.md` were exam preparation, so they are no longer in the
   repository. Earlier entries that name them describe that time.
+
+## Browser demo (2026-12-29)
+- `demo/` is a static page that runs `ghdt.plant`, `ghdt.edge` and `ghdt.twin` in the browser with Pyodide 314.0.8 (a fixed
+  version from jsDelivr). `demo/files.json` lists the source files it loads, so there is no second copy of the code and no
+  build step. `.nojekyll` is needed on GitHub Pages, which otherwise skips `__init__.py`.
+- No MQTT: `demo/session.py` connects the parts directly, in the same order as `experiments/closed_loop.py`. A test checks
+  that both give the same measured and estimated temperatures, and another that the file list is complete.
+- Same seed (777) as the control comparison; the start is 24 June 2026, 06:00 UTC. `make lint` now covers `demo` too.
