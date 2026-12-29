@@ -2,7 +2,8 @@
 
 Why: keeping all twin logic in one plain class (no network) lets the same code run live (service.py),
 in offline experiments (calib E6) and in unit tests. For every telemetry sample it:
-  1. drops duplicates / out-of-order samples (by `seq` and `ts`);
+  1. drops duplicates / out-of-order samples (by `ts`); if the clock jumps far back, the device or simulator
+     was restarted, so the twin starts again from a clean state instead of ignoring it for hours;
   2. runs the Kalman filter (predict with the previous sample's inputs over the real `ts` gap, then
      correct with the measured temperature) -> `t_est`, one-step error;
   3. updates the outdoor/light assumptions and forecasts 30 min ahead twice: with everything off
@@ -20,7 +21,7 @@ The engine never sees the simulator's truth; it only reads telemetry and state, 
 from __future__ import annotations
 
 import copy
-from collections import deque
+import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -37,6 +38,9 @@ from ghdt.twin.whatif import Snapshot, run_whatif
 # Used to remove the lamp's own light from the "all off" forecast and from the grow-light decision.
 GROW_LUX_FULL = 8000.0
 ACT_KEYS = ("fan", "heater", "pump", "grow")
+RESTART_MS = 60_000  # a sample older than the last one by more than this means the time line restarted
+
+log = logging.getLogger(__name__)
 
 
 def _hour_utc(ts_ms: int) -> int:
@@ -52,14 +56,18 @@ class TwinEngine:
         self.p = ModelParams(**cfg["params"])
         self.h_s = int(cfg.get("horizon_s", 1800))
         self.step_s = int(cfg.get("step_s", 60))
+        self.validate_out = validate_out
+        self.reset()
+
+    def reset(self) -> None:
+        """Forget everything learned from telemetry (used at start and when the device's clock restarts)."""
+        cfg = self.cfg
         self.kf = ScalarKF(self.p, q=cfg["kf"]["q"], r=cfg["kf"]["r"])
         self.est = ExogenousEstimator(clear_sky=bool(cfg.get("forecast", {}).get("clear_sky", False)))
         self.ledger = MaturedForecastLedger(h_s=self.h_s, maxlen=360)
         self.rmse1 = RollingRMSE(maxlen=720)
         self.ctrl = PredictiveController(cfg["controller"])
-        self.validate_out = validate_out
         self.last_ts: int | None = None
-        self.recent_seq: deque[int] = deque(maxlen=64)
         self.prev_inputs: tuple[float, float, float, float] | None = None
         self.known_act: dict[str, int] = {k: 0 for k in ACT_KEYS}
         self.pending: tuple[str, int] | None = None  # (cmd id, sent ts)
@@ -80,9 +88,11 @@ class TwinEngine:
     def on_telemetry(self, tel: dict) -> tuple[dict | None, list[dict], list[dict]]:
         """Process one telemetry payload; return (predict, cmds, alarms). Duplicates give (None, [], [])."""
         ts, seq = int(tel["ts"]), int(tel.get("seq", -1))
-        if (self.last_ts is not None and ts <= self.last_ts) or seq in self.recent_seq:
-            return None, [], []
-        self.recent_seq.append(seq)
+        if self.last_ts is not None and ts <= self.last_ts:
+            if self.last_ts - ts <= RESTART_MS:
+                return None, [], []
+            log.warning("telemetry clock went back %.0f s: restarting the twin", (self.last_ts - ts) / 1000)
+            self.reset()
         dt = None if self.last_ts is None else (ts - self.last_ts) / 1000.0
         self.last_ts = ts
         act = {k: int(tel["act"].get(k, 0)) for k in ACT_KEYS}
@@ -120,7 +130,7 @@ class TwinEngine:
             and ts - self.pending[1] > self.cfg["controller"]["pending_timeout_s"] * 1000
         ):
             self.pending = None
-        if twin_active:
+        if twin_active and self.pending is None:  # one command at a time: decide again once it is settled
             desired, reasons = self.ctrl.decide(
                 ts,
                 t_est,
@@ -131,7 +141,7 @@ class TwinEngine:
                 self.known_act,
             )
             diff = {k: v for k, v in desired.items() if v != self.known_act.get(k)}
-            if diff and self.pending is None:
+            if diff:
                 reason = "; ".join(f"{k}: {reasons[k]}" for k in diff if k in reasons) or "controller"
                 decision = {**diff, "reason": reason}
                 cmd = {"v": 1, "id": new_id("tw"), "src": "twin", "ts": ts, "set": diff, "decision": decision}

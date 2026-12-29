@@ -21,6 +21,7 @@ import time
 
 from ghdt import __version__
 from ghdt.common.mqttio import connect, publish_json
+from ghdt.common.schemas import validate
 from ghdt.common.settings import Settings
 from ghdt.common.topics import Topics
 from ghdt.twin.engine import TwinEngine
@@ -28,6 +29,11 @@ from ghdt.twin.model import PARAMS_PATH
 
 log = logging.getLogger("ghdt.twin")
 DEV = "ghdt-twin"
+
+
+def _no_nan(token: str) -> None:
+    """`json.loads` accepts NaN/Infinity, which would poison the Kalman filter for good."""
+    raise ValueError(f"{token} is not valid JSON")
 
 
 def _fmt(x: float | None) -> str:
@@ -82,7 +88,7 @@ class TwinService:
     def handle(self, topic: str, raw: bytes) -> None:
         """Process one message (called on the worker thread)."""
         try:
-            msg = json.loads(raw)
+            msg = json.loads(raw, parse_constant=_no_nan)
         except (ValueError, UnicodeDecodeError):
             log.warning("dropping non-JSON message on %s", topic)
             return
@@ -91,6 +97,7 @@ class TwinService:
         t = self.topics
         try:
             if topic == t.telemetry:
+                validate("telemetry", msg)  # e.g. a missing soil value would read as 0 % and start the pump
                 self.last_rx_wall = time.monotonic()
                 self.offline_sent = False
                 predict, cmds, alarms = self.engine.on_telemetry(msg)
@@ -116,6 +123,7 @@ class TwinService:
             elif topic == t.state:
                 self.engine.on_state(msg)
             elif topic == t.whatif_req:
+                validate("whatif_req", msg)
                 res = self.engine.whatif(msg)
                 self._pub(t.whatif_res, res, qos=1)
                 log.info(

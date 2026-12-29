@@ -113,19 +113,51 @@ def test_pending_blocks_repeat_until_ack_or_timeout():
     assert all(b - a > 15_000 for a, b in zip(times, times[1:], strict=False))
 
 
+def test_restarted_simulator_is_followed_again():
+    """`make sim` restarted while the twin keeps running: the same sim time and seq numbers come back."""
+    eng = TwinEngine()
+    drive(eng, "twin", n=100)
+    preds, _ = drive(eng, "twin", n=100)
+    assert all(p is not None for p in preds)
+    assert preds[-1]["ts"] == START + 99 * 5000
+
+
+def test_device_reboot_keeps_the_estimate():
+    """An ESP32 reboot restarts `seq` at 0 while time moves on: no sample may be dropped."""
+    eng = TwinEngine()
+    nxt = stream(40, "manual")
+    act = {"fan": 0, "heater": 0, "pump": 0, "grow": 0}
+    for i in range(40):
+        assert eng.on_telemetry({**nxt(act), "seq": i % 20})[0] is not None
+
+
+def test_controller_does_not_advance_while_a_command_is_pending():
+    """A pump pulse whose OFF command has to wait must be ended by the next free sample, not restarted."""
+    eng = TwinEngine()
+    nxt = stream(20, "twin", hot=False)
+    act = {"fan": 0, "heater": 1, "pump": 1, "grow": 0}
+    eng.on_telemetry(nxt(act))
+    eng.pending = ("tw-other", eng.last_ts)
+    for _ in range(3):  # the 10-s pulse ends during these samples, but nothing may be sent
+        assert eng.on_telemetry(nxt(act))[1] == []
+    eng.pending = None
+    cmds = eng.on_telemetry(nxt(act))[1]
+    assert cmds and cmds[0]["set"].get("pump") == 0
+
+
 def test_forecast_alarms_rate_limited():
     eng = TwinEngine()
-    nxt = stream(400, "manual", hot=False)
+    nxt = stream(2400, "manual", hot=False)
     act = {"fan": 0, "heater": 0, "pump": 0, "grow": 0}
     alarms = []
-    for _ in range(400):
+    for _ in range(2400):
         alarms += eng.on_telemetry(nxt(act))[2]
     frost = [a for a in alarms if a["code"] == "FORECAST_FROST"]
-    if frost:
-        ts = [a["ts"] for a in frost]
-        assert all(b - a >= 600_000 for a, b in zip(ts, ts[1:], strict=False))
-        for a in frost:
-            validate("alarm", a)
+    assert frost, "5 °C outside and no heater must raise a frost forecast"
+    ts = [a["ts"] for a in frost]
+    assert all(b - a >= 600_000 for a, b in zip(ts, ts[1:], strict=False))
+    for a in frost:
+        validate("alarm", a)
 
 
 def test_whatif_does_not_change_state():
