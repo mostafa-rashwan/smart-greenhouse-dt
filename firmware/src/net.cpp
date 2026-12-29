@@ -29,7 +29,7 @@ void netBegin(MessageHandler handler) {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS, WIFI_CHANNEL);
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
-  mqtt.setBufferSize(1024);  // default 256 B is too small for our JSON
+  mqtt.setBufferSize(MQTT_BUFFER_BYTES);  // default 256 B is too small for our JSON
   mqtt.setKeepAlive(30);
   mqtt.setSocketTimeout(3);
   mqtt.setCallback(callback);

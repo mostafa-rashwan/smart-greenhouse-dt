@@ -17,6 +17,9 @@
 #define WIFI_CHANNEL 6
 #define MQTT_HOST "broker.hivemq.com"
 #define MQTT_PORT 1883
+// PubSubClient silently drops any packet larger than this. twin/predict carries a 31-point trajectory
+// (about 1.1 kB, more with a decision), and it is the watchdog heartbeat, so it must fit.
+#define MQTT_BUFFER_BYTES 2048
 #define TOPIC_PREFIX "course/" TEAM_ID "/greenhouse/"
 
 // ---- Sensor source -------------------------------------------------------------------
