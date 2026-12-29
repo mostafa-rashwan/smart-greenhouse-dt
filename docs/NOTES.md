@@ -381,3 +381,7 @@ Open, not changed because they need a contract change:
 - CONTRACT-CHANGE REQUEST: `HORIZON_S` in `.env` is read but nothing uses it; the horizon comes from `params.json`.
 
 Verify: unit + contract 170 passed; integration 8 passed, 1 skipped (Wokwi); `make lint` clean; `pio run` SUCCESS.
+
+## Study material removed (2026-12-29)
+- `docs/pdf/`, `report/qa.md` and `report/slides_outline.md` were exam preparation, so they are no longer in the
+  repository. Earlier entries that name them describe that time.

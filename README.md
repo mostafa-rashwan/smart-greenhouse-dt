@@ -121,7 +121,7 @@ services; one of them needs the firmware running in Wokwi and is skipped otherwi
 | `src/ghdt/experiments/` | control comparison, ten-day check, what-if scenarios, latency |
 | `firmware/` | ESP32 firmware (PlatformIO / Wokwi), circuit `diagram.json`, checker |
 | `nodered/`, `grafana/`, `mosquitto/`, `docker/`, `docker-compose.yml` | services and dashboards |
-| `report/` | chapters, figures, tables, schematic and diagram generators, slides outline, Q&A |
+| `report/` | chapters, figures, tables, schematic and diagram generators |
 | `docs/` | `TASKS.md` (spec), `PLAN.md`, `NOTES.md` (decisions and verify logs), `RUNBOOK.md` (defence day) |
 | `tests/` | unit, contract and integration tests |
 

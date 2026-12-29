@@ -8,7 +8,7 @@
       firmware build).
 - [ ] Wokwi project saved in your account with the current bundle (`make fw-pack`), so you do not paste files
       live. Check `broker.hivemq.com` is reachable from the room's network, or plan mode A only.
-- [ ] Slides from `report/slides_outline.md`; everyone has read `report/qa.md`.
+- [ ] Slides are ready.
 
 ## 15 minutes before
 
