@@ -53,4 +53,5 @@ Mode B also needs the local stack: `make up && make bridge-on && make sim-extern
   and `pack_wokwi.py` writes your `.env` value into the bundle's `config.h`.
 - Timestamps are epoch ms: from NTP in `SRC_HW`, from the plant's `sim/env.ts` in `SRC_PLANT` (so every timer
   runs on simulated time, exactly like the Python edge).
-- PubSubClient's buffer is raised to 1024 B (`setBufferSize`), the default 256 B is too small for our JSON.
+- PubSubClient's buffer is raised to 2048 B (`MQTT_BUFFER_BYTES` in `config.h`): the default is 256 B, and a twin
+  forecast message can reach about 1300 B with its topic. PubSubClient drops messages that do not fit.

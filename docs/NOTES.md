@@ -348,3 +348,36 @@ and any `CONTRACT-CHANGE REQUEST`.
   `Hardware_Explained_EN_AR.pdf` (every part, pin and wire, the hardware code, power and cost).
 - Built with `python docs/pdf/guide.py|coding.py|hardware.py` (HTML printed by headless Chrome, so Arabic is shaped correctly). Images in `docs/pdf/img/`.
 - Sections 7 to 9 are MATLAB image processing and are not part of this project; the PDFs say so. Only a comment in `firmware/src/display.cpp` changed (word "video" removed).
+
+## Review and fixes (2026-12-29)
+Before any change the original code was run in a separate clone: unit and contract tests passed, and `make calibrate` and
+`make experiments` gave exactly the committed tables. The problems below were then shown on that code and fixed.
+
+- **Kalman filter.** With `q = 1e-6` the estimate was further from the true air temperature (0.39 °C on E5, 0.49 on E6)
+  than the raw sensor (0.25). `q` had been picked for the best 30-min forecast on E4. It is now the maximum-likelihood
+  value of the one-step innovations on E1 to E4, `1e-3`; the estimate error is about 0.21 °C on both. The truth was only
+  used to check this, not to choose `q`.
+  - Better: E6 live 30-min RMSE 1.227 to 1.003, 1-step RMSE 0.373 / 0.477 to 0.169 / 0.166, degree-minutes 109 to 91,
+    W3 now raises a forecast alarm.
+  - Worse: E5 live 30-min RMSE 0.785 to 0.792, fan and heater switches 30 to 46, W2 path RMSE 1.82 to 2.20 °C.
+- **Restart.** After a simulator or device restart the twin ignored every sample, because sequence numbers and time
+  started again. A clock jump back of more than 60 s now resets the twin. Checked live: 150 of 150 samples answered.
+- **Firmware.** The MQTT buffer (1024 bytes) was smaller than a `twin/predict` message (about 1080, up to 1301 bytes with
+  the topic), and PubSubClient drops messages that do not fit, so the firmware would miss the twin's heartbeat. It is now
+  2048, with a contract test. Compiled, but not run again in Wokwi or on a board.
+- **Input checks.** The twin validates telemetry and what-if requests; one NaN used to break the estimate for good.
+- **Recorder.** `state.csv` lost the command acknowledgements, and a topic with a character that Windows does not allow in
+  file names stopped the recorder. Unknown topics are now counted and ignored.
+- **What-if.** The grow light had no effect on the answer. It does now.
+- **Dashboard.** Shows waiting, live, stale and missing-sensor states, the time of the last reading and that the data is
+  simulated. Chart colours were changed because the old green and orange are hard to tell apart for colour-blind readers.
+- **Docker ports** listen on 127.0.0.1 only (`BIND_ADDR` in `.env` changes it).
+- **New check:** `ghdt-experiments seeds` runs ten unseen days and compares the forecast with "no change".
+- E5 had been looked at when choosing between fits, so it is not a strictly unseen day; seeds 501 to 510 are.
+
+Open, not changed because they need a contract change:
+- CONTRACT-CHANGE REQUEST: the `FAN_FORCED` safety rule at 38 °C has no hysteresis, so with no other control the fan
+  switched 714 times in 48 h (X1). A real relay would wear out. Suggested: release at 36 °C.
+- CONTRACT-CHANGE REQUEST: `HORIZON_S` in `.env` is read but nothing uses it; the horizon comes from `params.json`.
+
+Verify: unit + contract 170 passed; integration 8 passed, 1 skipped (Wokwi); `make lint` clean; `pio run` SUCCESS.
